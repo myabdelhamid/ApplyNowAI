@@ -1,0 +1,19 @@
+Data Engineer — Confidential Client (via TalentBridge Recruiting)
+
+TalentBridge Recruiting is partnering with a confidential client, a fast-growing company in the fintech space, to hire a Data Engineer. The client name will be shared with shortlisted candidates.
+
+The role
+- Build batch and streaming data pipelines
+- Maintain the data warehouse and its data models
+- Work with analysts to deliver reliable reporting
+
+Requirements
+- 3+ years of experience as a Data Engineer (required)
+- Strong Python and SQL (required)
+- Experience with Apache Airflow is required
+
+Nice to have
+- dbt experience is a plus
+- Experience with cloud data warehouses such as BigQuery or Snowflake
+
+Location: Remote within the EU. Send your CV to TalentBridge Recruiting, quoting reference DE-4471.

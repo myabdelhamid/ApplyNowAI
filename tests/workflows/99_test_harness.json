@@ -1,0 +1,48 @@
+{
+  "id": "apTestHarness099",
+  "name": "99 Test Harness (test only)",
+  "active": true,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "test-harness",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "test-harness",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "input",
+      "name": "Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": { "jsCode": "return [{ json: $json.body.input }];" }
+    },
+    {
+      "id": "run-workflow",
+      "name": "Run Workflow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [440, 0],
+      "parameters": {
+        "source": "database",
+        "workflowId": { "__rl": true, "mode": "id", "value": "={{ $('Webhook').first().json.body.workflowId }}" },
+        "workflowInputs": { "mappingMode": "defineBelow", "value": {} },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Input", "type": "main", "index": 0 }]] },
+    "Input": { "main": [[{ "node": "Run Workflow", "type": "main", "index": 0 }]] }
+  }
+}

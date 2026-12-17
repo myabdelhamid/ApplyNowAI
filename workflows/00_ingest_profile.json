@@ -1,0 +1,451 @@
+{
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "apIngestProfile0",
+  "name": "00 Ingest Profile",
+  "active": false,
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "clear",
+      "name": "Clear Old Profile",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        100
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DO $$ BEGIN\n  IF to_regclass('public.applypilot_profile') IS NOT NULL THEN\n    -- Keep letters the user approved in chat; everything else is reloaded from the files.\n    DELETE FROM applypilot_profile WHERE metadata->>'source' IS DISTINCT FROM 'approved';\n  END IF;\nEND $$;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "ApplyPilot Postgres"
+        }
+      }
+    },
+    {
+      "id": "read",
+      "name": "Read Profile Files",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        100
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/profile/**/*.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "tag",
+      "name": "Tag Documents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// doc_type comes from the file's place in data/profile.\nreturn $input.all().map((item) => {\n  const file = item.binary.data;\n  const where = `${file.directory ?? ''}/${file.fileName}`;\n  const doc_type = where.includes('past_letters') ? 'past_letter' : /projects/i.test(file.fileName) ? 'project' : 'cv';\n  return { json: { doc_type, title: file.fileName.replace(/\\.md$/, '') }, binary: item.binary };\n});"
+      }
+    },
+    {
+      "id": "extract",
+      "name": "Extract Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "operation": "text",
+        "options": {
+          "keepSource": "json"
+        }
+      }
+    },
+    {
+      "id": "is-letter",
+      "name": "Past Letter?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "letter",
+              "leftValue": "={{ $json.doc_type }}",
+              "rightValue": "past_letter",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "insert-letters",
+      "name": "Store Letters Whole",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        1460,
+        -40
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": "applypilot_profile",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "ApplyPilot Postgres"
+        }
+      }
+    },
+    {
+      "id": "insert-chunks",
+      "name": "Store CV Chunks",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        1460,
+        260
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": "applypilot_profile",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "ApplyPilot Postgres"
+        }
+      }
+    },
+    {
+      "id": "loader-letters",
+      "name": "Letter Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        -240
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.data }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "doc_type",
+                "value": "={{ $json.doc_type }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "source",
+                "value": "file"
+              },
+              {
+                "name": "evidence",
+                "value": "={{ $json.doc_type === \"past_letter\" ? \"no\" : \"yes\" }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "loader-chunks",
+      "name": "Chunk Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        460
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.data }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "doc_type",
+                "value": "={{ $json.doc_type }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "source",
+                "value": "file"
+              },
+              {
+                "name": "evidence",
+                "value": "={{ $json.doc_type === \"past_letter\" ? \"no\" : \"yes\" }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "split-letters",
+      "name": "No Split",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        -420
+      ],
+      "parameters": {
+        "chunkSize": 20000,
+        "chunkOverlap": 0,
+        "options": {}
+      }
+    },
+    {
+      "id": "split-chunks",
+      "name": "Split 800",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        640
+      ],
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      }
+    },
+    {
+      "id": "embeddings",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleVertex",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "authentication": "googleApi",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.APPLYPILOT_GCP_PROJECT }}"
+        },
+        "modelName": "={{ $env.APPLYPILOT_EMBEDDING_MODEL }}",
+        "location": "global"
+      },
+      "credentials": {
+        "googleApi": {
+          "name": "ApplyPilot Vertex"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Clear Old Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Clear Old Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Old Profile": {
+      "main": [
+        [
+          {
+            "node": "Read Profile Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Profile Files": {
+      "main": [
+        [
+          {
+            "node": "Tag Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Documents": {
+      "main": [
+        [
+          {
+            "node": "Extract Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Text": {
+      "main": [
+        [
+          {
+            "node": "Past Letter?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Past Letter?": {
+      "main": [
+        [
+          {
+            "node": "Store Letters Whole",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store CV Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Letter Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store Letters Whole",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store CV Chunks",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Split": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Letter Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split 800": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Chunk Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store Letters Whole",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Store CV Chunks",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

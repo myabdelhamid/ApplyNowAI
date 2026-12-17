@@ -1,0 +1,165 @@
+{
+  "id": "apLoggerSheet030",
+  "name": "30 Logger",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note n1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "## Log the application\nAppends one row to the **Applications** tab with status **Drafted**. You change the status by hand later (Applied, Interview, Rejected, Offer).\n\nIf the Sheet can't be written, the error is returned as `logged: false` and the chat reply still goes out.",
+        "width": 1040,
+        "height": 520,
+        "color": 7
+      }
+    },
+    {
+      "id": "trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "row",
+      "name": "Build Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One row for the Applications tab. The keys are the column headers.\nconst a = $json;\nreturn [{ json: {\n  Date: new Date().toISOString().slice(0, 10),\n  Company: a.company ?? '',\n  Role: a.role ?? '',\n  URL: a.url ?? '',\n  'Fit score': a.fit_score ?? '',\n  'Review passed': a.review_passed ? 'yes' : 'no',\n  Revisions: a.revisions ?? 0,\n  Status: 'Drafted',\n  // Lets you find the chat again, and lets the tests find and remove their own rows.\n  Session: a.session ?? '',\n} }];"
+      }
+    },
+    {
+      "id": "append",
+      "name": "Append Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "ApplyPilot Google Sheets"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.APPLYPILOT_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Applications"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "insertInNewColumn"
+        }
+      }
+    },
+    {
+      "id": "ok",
+      "name": "Logged",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        -100
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{ \"logged\": true }",
+        "options": {}
+      }
+    },
+    {
+      "id": "failed",
+      "name": "Not Logged",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        100
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { logged: false, error: $json.error?.message ?? String($json.error ?? \"unknown error\") } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Build Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Row": {
+      "main": [
+        [
+          {
+            "node": "Append Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Row": {
+      "main": [
+        [
+          {
+            "node": "Logged",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Logged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

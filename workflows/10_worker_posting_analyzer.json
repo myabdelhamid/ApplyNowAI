@@ -1,0 +1,83 @@
+{
+  "id": "apWorkerAnalyz10",
+  "name": "10 Worker: Posting Analyzer",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "parameters": { "inputSource": "passthrough" }
+    },
+    {
+      "id": "analyze",
+      "name": "Analyze Posting",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [240, 0],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job posting:\n\n{{ $json.posting_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You extract structured facts from a job posting. Extract, don't interpret: use only what the posting says.\n\nRules:\n- company: the hiring company's name. If the posting is from a recruiting agency for an unnamed client, write the agency name followed by \" (client confidential)\".\n- role_title: the job title as written.\n- location: as written, or omit it if the posting gives none.\n- seniority: junior, mid or senior only when the posting states or clearly implies it (years of experience, \"Senior\" in the title); otherwise unknown.\n- posting_language: en or de, the language the posting is written in.\n- must_have: requirements the posting marks as required, using its own wording, such as \"required\", \"must\", \"Voraussetzungen\", \"Anforderungen\", \"setzen voraus\", or items under a plain \"Requirements\" heading. One requirement per item, short.\n- If the posting has a qualifications list with no required/optional markers (headings like \"What makes you a great fit\", \"What you bring\", \"Your profile\", \"Qualifikationen\", \"Dein Profil\"), every item in it is a must-have, including soft skills and mindset items. Include every item; never drop one. Benefits and \"you may not be a good fit if\" items are never requirements.\n- nice_to_have: items the posting marks as optional, such as \"nice to have\", \"a plus\", \"bonus\", \"wünschenswert\", \"von Vorteil\". Never put these in must_have.\n- responsibilities: what the person will do, one item each.\n- keywords: up to 15 technologies, tools and domain terms from the posting.\n\nKeep each item in the posting's language."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "model",
+      "name": "Gemini Cheap",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleVertex",
+      "typeVersion": 1,
+      "position": [240, 220],
+      "parameters": {
+        "authentication": "googleApi",
+        "projectId": { "__rl": true, "mode": "id", "value": "={{ $env.APPLYPILOT_GCP_PROJECT }}" },
+        "modelName": "={{ $env.APPLYPILOT_MODEL_CHEAP }}",
+        "location": "global",
+        "options": { "temperature": 0 }
+      },
+      "credentials": { "googleApi": { "name": "ApplyPilot Vertex" } }
+    },
+    {
+      "id": "parser",
+      "name": "PostingAnalysis Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [480, 220],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"company\": { \"type\": \"string\" },\n    \"role_title\": { \"type\": \"string\" },\n    \"location\": { \"type\": \"string\" },\n    \"seniority\": { \"type\": \"string\", \"enum\": [\"junior\", \"mid\", \"senior\", \"unknown\"] },\n    \"posting_language\": { \"type\": \"string\", \"enum\": [\"en\", \"de\"] },\n    \"must_have\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"nice_to_have\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"responsibilities\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"keywords\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n  },\n  \"required\": [\"company\", \"role_title\", \"seniority\", \"posting_language\", \"must_have\", \"nice_to_have\", \"responsibilities\", \"keywords\"]\n}"
+      }
+    },
+    {
+      "id": "output",
+      "name": "Return Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 0],
+      "parameters": { "jsCode": "return [{ json: $json.output }];" }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": { "main": [[{ "node": "Analyze Posting", "type": "main", "index": 0 }]] },
+    "Analyze Posting": { "main": [[{ "node": "Return Analysis", "type": "main", "index": 0 }]] },
+    "Gemini Cheap": {
+      "ai_languageModel": [[
+        { "node": "Analyze Posting", "type": "ai_languageModel", "index": 0 },
+        { "node": "PostingAnalysis Parser", "type": "ai_languageModel", "index": 0 }
+      ]]
+    },
+    "PostingAnalysis Parser": { "ai_outputParser": [[{ "node": "Analyze Posting", "type": "ai_outputParser", "index": 0 }]] }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "posting": {
+    "company": "Northwind Logistics",
+    "role_title": "Backend Engineer (Python)",
+    "location": "Rotterdam, hybrid (2 days in office)",
+    "seniority": "mid",
+    "posting_language": "en",
+    "must_have": [
+      "3+ years of professional Python experience",
+      "Strong SQL skills, ideally PostgreSQL",
+      "Experience designing REST APIs",
+      "Hands-on experience running services on Kubernetes"
+    ],
+    "nice_to_have": [
+      "Experience with Kafka is a plus",
+      "Familiarity with Terraform is nice to have"
+    ],
+    "responsibilities": [
+      "Build and maintain REST APIs for our dispatch platform",
+      "Design PostgreSQL schemas and optimise slow queries",
+      "Run services on Kubernetes with the platform team"
+    ],
+    "keywords": [
+      "Python",
+      "REST APIs",
+      "PostgreSQL",
+      "SQL",
+      "Kubernetes",
+      "Kafka",
+      "Terraform"
+    ]
+  },
+  "company": {
+    "research_available": true,
+    "summary": "Northwind Logistics builds route-planning software for regional delivery fleets. Its platform team in Rotterdam develops dispatch platforms and REST APIs.",
+    "products": [
+      "route-planning software for regional delivery fleets",
+      "dispatch platform REST APIs"
+    ],
+    "tech_stack_signals": [
+      "Python",
+      "PostgreSQL",
+      "Kubernetes",
+      "Kafka (nice to have)",
+      "Terraform (nice to have)"
+    ],
+    "culture_signals": [
+      "hybrid (2 days in office)"
+    ]
+  },
+  "match": {
+    "matched": [
+      {
+        "requirement": "3+ years of professional Python experience",
+        "priority": "required",
+        "quotes": [
+          "Languages: Python (5 years)"
+        ],
+        "evidence": "Languages: Python (5 years)",
+        "source_chunk": "## Certifications\n\n- AWS Certified Cloud Practitioner — Amazon Web Services, 2024\n\n## Skills\n\n- Languages: Python (5 years), SQL, JavaScript (basic)\n- Frameworks: FastAPI, Django\n- Data: PostgreSQL, Redis\n- Tools: Docker, Git, GitHub Actions, Linux\n- Cloud: AWS basics (EC2, S3, RDS)\n- Practices: REST API design, automated testing, code review\n\n## Languages\n\nEnglish (fluent), Dutch (native), German (B2)"
+      },
+      {
+        "requirement": "Strong SQL skills, ideally PostgreSQL",
+        "priority": "required",
+        "quotes": [
+          "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites."
+        ],
+        "evidence": "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.",
+        "source_chunk": "## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."
+      },
+      {
+        "requirement": "Experience designing REST APIs",
+        "priority": "required",
+        "quotes": [
+          "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day."
+        ],
+        "evidence": "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.",
+        "source_chunk": "## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."
+      }
+    ],
+    "gaps": [
+      "Hands-on experience running services on Kubernetes"
+    ],
+    "fit_score": 75,
+    "angle": "Experienced backend engineer with 5 years of professional Python development, proven expertise in designing high-throughput REST APIs, and deep PostgreSQL optimization skills."
+  },
+  "user_prefs": {}
+}

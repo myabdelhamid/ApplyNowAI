@@ -1,0 +1,6 @@
+.env
+data/profile/
+tests/fixtures/real/
+.superpowers/
+node_modules/
+.DS_Store

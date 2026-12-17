@@ -1,0 +1,192 @@
+{
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "apTestInsertDoc98",
+  "name": "98 Test Insert Document (test only)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "insert",
+      "name": "Store Document",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        260,
+        200
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": "applypilot_profile",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "ApplyPilot Postgres"
+        }
+      }
+    },
+    {
+      "id": "loader",
+      "name": "Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        400
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "doc_type",
+                "value": "={{ $json.doc_type }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              },
+              {
+                "name": "evidence",
+                "value": "={{ $json.evidence }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "split",
+      "name": "No Split",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        260,
+        580
+      ],
+      "parameters": {
+        "chunkSize": 20000,
+        "chunkOverlap": 0,
+        "options": {}
+      }
+    },
+    {
+      "id": "embeddings",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleVertex",
+      "typeVersion": 1,
+      "position": [
+        520,
+        400
+      ],
+      "parameters": {
+        "authentication": "googleApi",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.APPLYPILOT_GCP_PROJECT }}"
+        },
+        "modelName": "={{ $env.APPLYPILOT_EMBEDDING_MODEL }}",
+        "location": "global"
+      },
+      "credentials": {
+        "googleApi": {
+          "name": "ApplyPilot Vertex"
+        }
+      }
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { inserted: $input.all().length } }];"
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Store Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Document": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store Document",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Split": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store Document",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

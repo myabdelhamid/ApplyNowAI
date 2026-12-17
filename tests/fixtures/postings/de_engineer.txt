@@ -1,0 +1,20 @@
+Softwareentwickler Backend (m/w/d) — Brückner Energiesysteme GmbH
+
+Die Brückner Energiesysteme GmbH entwickelt Software zur Steuerung von Solarparks. Für unser Team in Leipzig suchen wir ab sofort einen Softwareentwickler (m/w/d) für das Backend.
+
+Deine Aufgaben
+- Entwicklung von Schnittstellen (REST) für unsere Leitstand-Software
+- Pflege und Weiterentwicklung unserer Datenbanken
+- Zusammenarbeit mit dem Hardware-Team
+
+Voraussetzungen
+- Abgeschlossenes Studium der Informatik oder vergleichbare Ausbildung
+- Mindestens 2 Jahre Berufserfahrung mit Python
+- Sehr gute Kenntnisse in SQL
+- Erfahrung mit Docker
+
+Wünschenswert
+- Kenntnisse in Kubernetes wünschenswert
+- Erfahrung mit Grafana von Vorteil
+
+Standort: Leipzig, teilweise Homeoffice möglich. Wir freuen uns auf deine Bewerbung.

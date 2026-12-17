@@ -1,0 +1,28 @@
+Product Engineer — Lumen Health
+
+About us
+Lumen Health builds scheduling software for physiotherapy clinics. We believe clinics deserve tools as good as the care they give, and after a strong first year we are growing the team in Vienna.
+
+Your role
+We are looking for a Product Engineer to join as one of the first engineers. You will design and develop features across our product and help set our technical standards.
+
+* Build Features End-to-End: Work closely with clinic owners and our designer to deliver features from database models to the booking UI.
+* Improve Reliability: Add monitoring and tests so clinics can trust the system on a busy Monday morning.
+
+What makes you a great fit
+You are a curious and practical engineer who likes making real things work for real people. You care about the quality of your code and the value it brings to users, and you want to shape a young product.
+
+* Engineering Craft: You have strong foundations and write clean, tested code quickly. You are comfortable building web applications from scratch (e.g. in Vue and Go) and making them fast.
+* Across the Stack: You move easily from relational data models and APIs to polished UIs and deployment. You have built and owned features from end to end.
+* Customer Sense: You enjoy speaking with clinic staff, notice what slows them down, and turn feedback into improvements quickly.
+* Systems Thinking: You turn one-off solutions into reusable components and patterns that are easy for others to build on.
+
+You may not be a good fit if
+* You need a detailed roadmap to be productive.
+* You prefer a large, established company.
+
+Why join us
+* Meaningful work in healthcare.
+* A friendly team and flexible hours.
+
+Location: Vienna, hybrid.

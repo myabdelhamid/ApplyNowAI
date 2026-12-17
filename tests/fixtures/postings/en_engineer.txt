@@ -1,0 +1,20 @@
+Backend Engineer (Python) — Northwind Logistics
+
+Northwind Logistics builds route-planning software for regional delivery fleets. Our platform team in Rotterdam is hiring a mid-level Backend Engineer.
+
+What you will do
+- Build and maintain REST APIs for our dispatch platform
+- Design PostgreSQL schemas and optimise slow queries
+- Run services on Kubernetes with the platform team
+
+Requirements
+- 3+ years of professional Python experience (required)
+- Strong SQL skills, ideally PostgreSQL (required)
+- Experience designing REST APIs (required)
+- Must have hands-on experience running services on Kubernetes
+
+Nice to have
+- Experience with Kafka is a plus
+- Familiarity with Terraform is nice to have
+
+Location: Rotterdam, hybrid (2 days in office). Apply with your CV and a short cover letter.
