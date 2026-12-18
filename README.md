@@ -23,7 +23,8 @@ It's a small, runnable showcase of five agent design patterns: Tool Use, Plan an
 4. [The workflows, one by one](#the-workflows-one-by-one)
 5. [The five agent patterns](#the-five-agent-patterns)
 6. [Using your real CV](#using-your-real-cv)
-7. [Tests](#tests)
+7. [Deploy to AWS](#deploy-to-aws)
+8. [Tests](#tests)
 
 Architecture diagram: [docs/architecture.md](docs/architecture.md). n8n quirks found during the build: [docs/n8n-notes.md](docs/n8n-notes.md).
 
@@ -195,6 +196,12 @@ The files in `tests/workflows/` are test-only helpers and are never needed to us
 - **Don't switch to the free tier of the Gemini API (AI Studio).** Google's terms allow it to use unpaid-tier prompts to improve its products.
 
 Terms change, so read the linked pages yourself before you use a real CV. This summary was checked in December 2026. Real job postings you save for testing belong in `tests/fixtures/real/`, which is git-ignored too.
+
+## Deploy to AWS
+
+ApplyPilot also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: the server accepts SSH only from your IP, and you open n8n through an SSH tunnel. The same Compose file restarts both containers after a reboot.
+
+Step by step, including costs and what to do when an IP changes: [docs/deploy-ec2.md](docs/deploy-ec2.md).
 
 ## Tests
 
