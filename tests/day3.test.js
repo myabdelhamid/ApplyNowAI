@@ -85,7 +85,11 @@ test('evidence keeps the numbers from the CV', async () => {
   const result = await match([], ['Experience from previous technical internship(s) or demonstrated project experience']);
   const projects = result.matched[0];
   assert.ok(projects, `no project match: ${JSON.stringify(result)}`);
-  assert.match(projects.evidence, /20\s?%|200 ?milli|2 million|12 REST|40 seconds/, `evidence lost the numbers: ${projects.evidence}`);
+  // The model may pick any project, so compare with the numbers in the chunk it picked. Headings and years don't count.
+  const numbers = (text) => text.replace(/^#.*$/gm, '').match(/\b\d+\b/g)?.filter((n) => !/^(19|20)\d\d$/.test(n)) ?? [];
+  const available = numbers(projects.source_chunk);
+  assert.ok(available.length > 0, `picked a chunk without numbers: ${projects.source_chunk}`);
+  assert.ok(numbers(projects.evidence).some((n) => available.includes(n)), `evidence lost the numbers: ${projects.evidence}`);
 });
 
 test('past letters are never evidence', async () => {
