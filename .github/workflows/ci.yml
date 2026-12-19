@@ -67,12 +67,13 @@ jobs:
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        # The JSON is piped in, so it's only ever a file inside the throwaway container,
+        # owned by n8n's own user and deleted right after the import.
         run: |
           set -a; . ./.env; set +a
-          creds="$RUNNER_TEMP/credentials.json"
-          (umask 077; node scripts/ci-credentials.js > "$creds")
-          docker compose run --rm --no-deps -v "$creds:/tmp/credentials.json:ro" n8n import:credentials --input=/tmp/credentials.json
-          rm -f "$creds"
+          set -o pipefail
+          node scripts/ci-credentials.js | docker compose run -T --rm --no-deps --entrypoint sh n8n -c \
+            'umask 077 && cat > /tmp/credentials.json && n8n import:credentials --input=/tmp/credentials.json; status=$?; rm -f /tmp/credentials.json; exit $status'
 
       - name: Import workflows
         run: ./scripts/import-workflows.sh --with-test-harness
