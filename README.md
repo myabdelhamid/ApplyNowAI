@@ -210,13 +210,13 @@ The tests run against your live n8n and the real Gemini models, so they cost a l
 ```bash
 ./scripts/import-workflows.sh --with-test-harness
 APPLYPILOT_FETCH_ALLOW_HOSTS=host.docker.internal docker compose up -d
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.js tests/static/*.test.js
 ```
 
 `--with-test-harness` also imports the test-only workflows. `APPLYPILOT_FETCH_ALLOW_HOSTS` lets the fetch tool reach the tests' local web server. Afterwards, run `docker compose up -d` without it.
 
 Tests that add rows to your Sheet mark them with a Session that starts with `test-`. Delete those rows when you're done.
 
-`node --test tests/static/` runs only the offline checks of the workflow files, in under a second.
+`node --test tests/static/*.test.js` runs only the offline checks of the workflow files, in under a second.
 
 **CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`).

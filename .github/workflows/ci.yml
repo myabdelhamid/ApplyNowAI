@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - name: Check workflow files
-        run: node --test tests/static/
+        run: node --test tests/static/*.test.js
       - name: Check docker-compose.yml
         run: cp .env.example .env && docker compose config -q
 
@@ -84,7 +84,7 @@ jobs:
             -d '{"workflowId":"apIngestProfile0","input":{}}' > /dev/null
 
       - name: Run tests
-        run: node --test --test-concurrency=1 tests/
+        run: node --test --test-concurrency=1 tests/*.test.js tests/static/*.test.js
 
       - name: Show n8n logs
         if: failure()
