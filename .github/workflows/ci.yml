@@ -78,11 +78,24 @@ jobs:
       - name: Import workflows
         run: ./scripts/import-workflows.sh --with-test-harness
 
+      # n8n answers a few seconds after it starts, and registers webhooks after that.
+      # Wait like tests/helpers/n8n.js does: until the harness answers with anything but 404.
       - name: Load the profile
         run: |
-          curl -sSf --max-time 300 -X POST http://localhost:5678/webhook/test-harness \
+          harness=http://localhost:5678/webhook/test-harness
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST "$harness" -H 'content-type: application/json' -d '{}' || true)
+            [ "$code" != 000 ] && [ "$code" != 404 ] && break
+            sleep 2
+          done
+          echo "Harness answered with HTTP $code"
+          out="$RUNNER_TEMP/ingest.json"
+          status=0
+          curl -sS --fail-with-body --max-time 300 -o "$out" -X POST "$harness" \
             -H 'content-type: application/json' \
-            -d '{"workflowId":"apIngestProfile0","input":{}}' > /dev/null
+            -d '{"workflowId":"apIngestProfile0","input":{}}' || status=$?
+          head -c 2000 "$out" 2>/dev/null || true; echo
+          exit $status
 
       - name: Run tests
         run: node --test --test-concurrency=1 tests/*.test.js tests/static/*.test.js
