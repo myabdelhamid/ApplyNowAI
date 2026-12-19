@@ -22,6 +22,9 @@ services:
         condition: service_healthy
     ports:
       - 127.0.0.1:5678:5678
+    # Docker Desktop provides host.docker.internal; on Linux (CI, EC2) it has to be added.
+    extra_hosts:
+      - host.docker.internal:host-gateway
     environment:
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres

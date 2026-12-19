@@ -1,0 +1,95 @@
+name: CI
+
+# Every push: quick offline checks (about 1 minute, free).
+# Pushes to main: also the full suite against a temporary n8n with real Gemini (about 35 minutes).
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check workflow files
+        run: node --test tests/static/
+      - name: Check docker-compose.yml
+        run: cp .env.example .env && docker compose config -q
+
+  test:
+    name: Full test suite
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    # One full run at a time, so two pushes never share the Gemini quota or the deploy.
+    concurrency:
+      group: main
+      cancel-in-progress: false
+    env:
+      APPLYPILOT_NO_SHEET: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Create .env
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          project=$(jq -r .project_id <<< "$GCP_SA_KEY")
+          echo "::add-mask::$project"
+          cp .env.example .env
+          sed -i \
+            -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+            -e "s/^N8N_ENCRYPTION_KEY=.*/N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)/" \
+            -e "s/^APPLYPILOT_GCP_PROJECT=.*/APPLYPILOT_GCP_PROJECT=$project/" \
+            -e "s/^APPLYPILOT_FETCH_ALLOW_HOSTS=.*/APPLYPILOT_FETCH_ALLOW_HOSTS=host.docker.internal/" \
+            .env
+          grep -c change-me .env && exit 1 || true
+
+      - name: Use the demo profile
+        run: cp -r data/profile.example data/profile
+
+      - name: Start Postgres
+        run: docker compose up -d --wait postgres
+
+      - name: Import credentials
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          set -a; . ./.env; set +a
+          creds="$RUNNER_TEMP/credentials.json"
+          (umask 077; node scripts/ci-credentials.js > "$creds")
+          docker compose run --rm --no-deps -v "$creds:/tmp/credentials.json:ro" n8n import:credentials --input=/tmp/credentials.json
+          rm -f "$creds"
+
+      - name: Import workflows
+        run: ./scripts/import-workflows.sh --with-test-harness
+
+      - name: Load the profile
+        run: |
+          curl -sSf --max-time 300 -X POST http://localhost:5678/webhook/test-harness \
+            -H 'content-type: application/json' \
+            -d '{"workflowId":"apIngestProfile0","input":{}}' > /dev/null
+
+      - name: Run tests
+        run: node --test --test-concurrency=1 tests/
+
+      - name: Show n8n logs
+        if: failure()
+        run: docker compose logs n8n --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

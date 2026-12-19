@@ -4,13 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chat, newSessionId, runWorkflow, withEnv } = require('./helpers/n8n');
 
+// CI has no Google Sheet: its credential needs a person to sign in with Google.
+const skip = process.env.APPLYPILOT_NO_SHEET ? 'no Google Sheet (APPLYPILOT_NO_SHEET is set)' : false;
+
 const posting = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', 'postings', name), 'utf8');
 
 // Reads the Applications tab through the test-only workflow 97.
 const rows = async () => (await runWorkflow('apTestSheetRow097', { mode: 'read' })).rows;
 const rowsFor = async (session) => (await rows()).filter((r) => r.Session === session);
 
-test('logs a row', async () => {
+test('logs a row', { skip }, async () => {
   const session = newSessionId();
   const out = await runWorkflow('apLoggerSheet030', {
     company: 'Logger Test GmbH', role: 'Backend Engineer', url: 'https://example.com/job',
@@ -29,7 +32,7 @@ test('logs a row', async () => {
   assert.match(String(row.Date), /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test('a posting run logs one row, and a follow-up adds none', async () => {
+test('a posting run logs one row, and a follow-up adds none', { skip }, async () => {
   const session = newSessionId();
   await chat(posting('en_engineer.txt'), session);
   assert.equal((await rowsFor(session)).length, 1, 'posting run did not log one row');
@@ -37,14 +40,14 @@ test('a posting run logs one row, and a follow-up adds none', async () => {
   assert.equal((await rowsFor(session)).length, 1, 'follow-up added a row');
 });
 
-test("sheet failure doesn't lose the result", async () => {
+test("sheet failure doesn't lose the result", { skip }, async () => {
   const session = newSessionId();
   const reply = await withEnv({ APPLYPILOT_SHEET_ID: 'bad-sheet-id-for-test' }, () => chat(posting('en_engineer.txt'), session));
   assert.match(reply, /## Cover letter/);
   assert.equal((await rowsFor(session)).length, 0);
 });
 
-test('non-posting long text', async () => {
+test('non-posting long text', { skip }, async () => {
   const session = newSessionId();
   const weather = 'The weather this week has been unusually mild for the season. '.repeat(9);
   assert.ok(weather.length >= 500);
