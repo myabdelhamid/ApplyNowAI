@@ -1,5 +1,7 @@
 # ApplyPilot
 
+[![CI](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml)
+
 > **Demo video:** _coming soon_
 
 ApplyPilot is a job-application agent built in [n8n](https://n8n.io). Paste a job posting (a link or the text) into a chat window, and it returns:
@@ -199,7 +201,9 @@ Terms change, so read the linked pages yourself before you use a real CV. This s
 
 ## Deploy to AWS
 
-ApplyPilot also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: the server accepts SSH only from your IP, and you open n8n through an SSH tunnel. The same Compose file restarts both containers after a reboot.
+ApplyPilot also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: only SSH is open, with key-only login, and you open n8n through an SSH tunnel. The same Compose file restarts both containers after a reboot.
+
+Every push to `main` that passes the full test suite is deployed by GitHub Actions.
 
 Step by step, including costs and what to do when an IP changes: [docs/deploy-ec2.md](docs/deploy-ec2.md).
 
@@ -219,4 +223,4 @@ Tests that add rows to your Sheet mark them with a Session that starts with `tes
 
 `node --test tests/static/*.test.js` runs only the offline checks of the workflow files, in under a second.
 
-**CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`).
+**CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`). If everything passes, the tested commit is [deployed to EC2](docs/deploy-ec2.md#7-deploy-on-every-push-30-min).

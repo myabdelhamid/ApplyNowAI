@@ -113,20 +113,64 @@ The tunnel prints nothing, so leave that tab open. Then:
 1. Paste a posting into the chat. You should get the full reply and a new row in your Sheet.
 2. Reboot the server (`sudo reboot`), wait 2 minutes and reconnect. `docker compose ps` should show both containers running again. `restart: unless-stopped` in `docker-compose.yml` starts them again after a reboot.
 
+## 7. Deploy on every push (30 min)
+
+After the full test suite passes on `main`, GitHub Actions connects to the server over SSH and runs [scripts/deploy.sh](../scripts/deploy.sh). It checks out the tested commit, imports the workflows and waits until the chat page answers.
+
+**The trade-off:** GitHub's machines have changing IP addresses, so SSH has to accept connections from anywhere. Three things limit the risk:
+
+- Login works only with a key, never with a password.
+- GitHub has its own key, separate from your personal one.
+- The server lets that key run only the deploy, so it can't open a shell.
+
+The key still deploys whatever is on `main`, so anyone who can push to `main` can run code on the server. AWS Systems Manager would avoid the open port, but needs more AWS setup.
+
+1. Create the deploy key on your laptop:
+
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/applypilot-deploy -N "" -C github-deploy
+   ```
+
+2. Add its public half to the server, limited to the deploy:
+
+   ```bash
+   echo "command=\"cd ~/ApplyPilot && git pull --ff-only && exec ./scripts/deploy.sh\",restrict $(cat ~/.ssh/applypilot-deploy.pub)" | ssh -i ~/.ssh/applypilot-key.pem ubuntu@SERVER_IP 'cat >> ~/.ssh/authorized_keys'
+   ```
+
+3. On the server, check that password login is off. The first two must say `no`:
+
+   ```bash
+   sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
+   ```
+
+4. In the GitHub repo, under **Settings → Secrets and variables → Actions**, add:
+
+   | Secret | Value |
+   | --- | --- |
+   | `GCP_SA_KEY` | JSON key of a service account with only the **Vertex AI User** role, for the tests |
+   | `TAVILY_API_KEY` | Your Tavily key, without `Bearer` |
+   | `EC2_HOST` | The server's public IP |
+   | `EC2_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 SERVER_IP` |
+   | `EC2_SSH_KEY` | Contents of `~/.ssh/applypilot-deploy` |
+
+   Then delete the private half from your laptop: `rm ~/.ssh/applypilot-deploy`.
+
+5. In the security group, change the SSH source from **My IP** to **Anywhere-IPv4**.
+
 ## Day to day
 
-**Update after a `git pull`:**
+**Update by hand** (pushes to `main` deploy by themselves after step 7):
 
 ```bash
 cd ~/ApplyPilot && git pull && ./scripts/import-workflows.sh
 ```
 
-**Save money:** stop the instance in the EC2 console when you're not using it, and start it again when you need it. The containers start by themselves.
+**Save money:** stop the instance in the EC2 console when you're not using it, and start it again when you need it. The containers start by themselves. A deploy fails while the server is stopped.
 
 **Two addresses can change:**
 
-- **The server's public IP** usually changes after you stop and start the instance, but not after a reboot. Copy the new one from the EC2 console. An Elastic IP keeps it fixed, but AWS charges for it.
-- **Your own IP** can change too. Then SSH fails with `Operation timed out`. In the security group, set the SSH rule to **My IP** again.
+- **The server's public IP** usually changes after you stop and start the instance, but not after a reboot. Copy the new one from the EC2 console, and update the `EC2_HOST` and `EC2_KNOWN_HOSTS` secrets. An Elastic IP keeps it fixed, but AWS charges for it.
+- **Your own IP** can change too. Before step 7, SSH then fails with `Operation timed out`. In the security group, set the SSH rule to **My IP** again.
 
 **If SSH fails:**
 
