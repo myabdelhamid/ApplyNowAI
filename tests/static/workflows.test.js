@@ -83,3 +83,14 @@ test('no secrets in workflow files', () => {
   const patterns = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /tvly-[A-Za-z0-9-]{10,}/, /AIza[0-9A-Za-z_-]{30,}/, /ya29\.[0-9A-Za-z_-]{20,}/, /"pinData":\s*\{\s*"/];
   for (const f of files) for (const p of patterns) assert.doesNotMatch(raw[f], p, `${f} matches ${p}`);
 });
+
+test('user-facing text says ApplyNow AI', () => {
+  // Internal names keep the old prefix: credentials, APPLYPILOT_ settings, the profile table and the chat webhook ID.
+  const internal = /APPLYPILOT_|applypilot_profile|applypilot-chat/g;
+  for (const f of files) {
+    for (const n of parsed[f].nodes) {
+      const text = JSON.stringify(n.parameters ?? {}).replace(internal, '');
+      assert.doesNotMatch(text, /ApplyPilot/i, `${f}: node "${n.name}" still says ApplyPilot`);
+    }
+  }
+});

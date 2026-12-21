@@ -1,6 +1,6 @@
-# ApplyPilot architecture
+# ApplyNow AI architecture
 
-ApplyPilot is nine n8n workflows on one Postgres database. `01 Main Orchestrator` receives every chat message and calls the others.
+ApplyNow AI is nine n8n workflows on one Postgres database. `01 Main Orchestrator` receives every chat message and calls the others.
 
 ## System flow
 

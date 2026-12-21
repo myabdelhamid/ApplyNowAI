@@ -1,6 +1,6 @@
 # Cover letter — Python Developer, Freightly (fictional), 2024
 
-> Fictional persona used for the ApplyPilot demo. Not a real person.
+> Fictional persona used for the ApplyNow AI demo. Not a real person.
 
 Dear Freightly team,
 

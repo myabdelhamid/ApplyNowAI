@@ -1,6 +1,6 @@
 # Cover letter — Backend Engineer, Parcelwise (fictional), 2023
 
-> Fictional persona used for the ApplyPilot demo. Not a real person.
+> Fictional persona used for the ApplyNow AI demo. Not a real person.
 
 Dear Parcelwise hiring team,
 

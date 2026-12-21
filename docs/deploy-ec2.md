@@ -1,6 +1,6 @@
 # Deploy to AWS EC2
 
-This guide runs ApplyPilot on one small AWS server. n8n is never exposed to the internet: you open it through an SSH tunnel from your laptop.
+This guide runs ApplyNow AI on one small AWS server. n8n is never exposed to the internet: you open it through an SSH tunnel from your laptop.
 
 **Cost:** a `t3.small` with a 20 GiB disk and a public IP costs roughly $20 to 25 a month if it runs nonstop. When the server is stopped, you pay only for the disk. Prices vary by region.
 
@@ -90,7 +90,7 @@ On the server:
 docker compose up -d && docker compose ps
 ```
 
-Postgres should be `healthy` and n8n `Up`. n8n listens only on the server's `127.0.0.1`, so open a tunnel from your laptop. If ApplyPilot also runs on your laptop, stop it first (`docker compose stop`), because both use port 5678.
+Postgres should be `healthy` and n8n `Up`. n8n listens only on the server's `127.0.0.1`, so open a tunnel from your laptop. If ApplyNow AI also runs on your laptop, stop it first (`docker compose stop`), because both use port 5678.
 
 ```bash
 ssh -i ~/.ssh/applypilot-key.pem -N -L 5678:127.0.0.1:5678 ubuntu@SERVER_IP
@@ -179,6 +179,6 @@ cd ~/ApplyPilot && git pull && ./scripts/import-workflows.sh
 | `Operation timed out` | Your IP or the server's IP changed. See above. |
 | `Permission denied (publickey)` | Check the username `ubuntu` and the key path. |
 | `UNPROTECTED PRIVATE KEY FILE` | `chmod 400 ~/.ssh/applypilot-key.pem` |
-| `Address already in use` (tunnel) | Something on your laptop is using port 5678. Stop your local ApplyPilot. |
+| `Address already in use` (tunnel) | Something on your laptop is using port 5678. Stop your local ApplyNow AI. |
 
 **Never** open port 5678 in the security group or commit `.env`. The tunnel is what keeps n8n private.

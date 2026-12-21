@@ -1,10 +1,12 @@
-# ApplyPilot
+# ApplyNow AI
+
+_Formerly called ApplyPilot._
 
 [![CI](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml)
 
 > **Demo video:** _coming soon_
 
-ApplyPilot is a job-application agent built in [n8n](https://n8n.io). Paste a job posting (a link or the text) into a chat window, and it returns:
+ApplyNow AI is a job-application agent built in [n8n](https://n8n.io). Paste a job posting (a link or the text) into a chat window, and it returns:
 
 - a **fit score** with the requirements you meet, each backed by an exact quote from your CV, and the gaps
 - a **cover letter** that claims nothing your CV doesn't say, checked by a separate Reviewer
@@ -193,7 +195,7 @@ The files in `tests/workflows/` are test-only helpers and are never needed to us
 
 **Data terms: check them before you load personal data.** Every prompt, including your CV chunks, is sent to Google:
 
-- ApplyPilot uses **Gemini on Vertex AI** in a billed Google Cloud project. Google states that it doesn't use this data to train or fine-tune its models ([data governance](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention)).
+- ApplyNow AI uses **Gemini on Vertex AI** in a billed Google Cloud project. Google states that it doesn't use this data to train or fine-tune its models ([data governance](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention)).
 - Google may **log prompts to detect abuse**. Prompts its classifiers flag can be read by a person, only to decide whether a policy was broken. You can request an exception ([abuse monitoring](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/abuse-monitoring)).
 - **Don't switch to the free tier of the Gemini API (AI Studio).** Google's terms allow it to use unpaid-tier prompts to improve its products.
 
@@ -201,7 +203,7 @@ Terms change, so read the linked pages yourself before you use a real CV. This s
 
 ## Deploy to AWS
 
-ApplyPilot also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: only SSH is open, with key-only login, and you open n8n through an SSH tunnel. The same Compose file restarts both containers after a reboot.
+ApplyNow AI also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: only SSH is open, with key-only login, and you open n8n through an SSH tunnel. The same Compose file restarts both containers after a reboot.
 
 Every push to `main` that passes the full test suite is deployed by GitHub Actions.
 

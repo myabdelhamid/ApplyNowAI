@@ -1,14 +1,14 @@
-# ApplyPilot — Architecture Spec
+# ApplyNow AI — Architecture Spec
 
 Nov 5, 2026 · @Marwan Abdelhamid
 
 ## Overview
 
-ApplyPilot is a chat-based job application agent built in n8n: the user pastes a job posting URL (or the posting text) and gets back a fit analysis, a tailored cover letter and interview prep notes, and the application is logged to a Google Sheet. Follow-up messages ("make it shorter", "more formal", "write it in German") revise the last result.
+ApplyNow AI is a chat-based job application agent built in n8n: the user pastes a job posting URL (or the posting text) and gets back a fit analysis, a tailored cover letter and interview prep notes, and the application is logged to a Google Sheet. Follow-up messages ("make it shorter", "more formal", "write it in German") revise the last result.
 
 The project exists to demonstrate five agent design patterns in one small, demo-able system, built in about one week by a first-time n8n user.
 
-| Pattern | Where it lives in ApplyPilot |
+| Pattern | Where it lives in ApplyNow AI |
 | --- | --- |
 | Tool Use | Fetch the posting URL, web search about the company (the researcher agent decides what to search), read and write Google Sheets, read and write the vector store |
 | Plan and Execute | A Planner LLM step turns the posting into an ordered JSON plan; an Executor loop runs each step and passes earlier results into later ones |
@@ -22,7 +22,7 @@ The project exists to demonstrate five agent design patterns in one small, demo-
 
 ## Instructions for Claude Code
 
-Claude Code should generate everything needed to run ApplyPilot locally, and the user imports the n8n workflows through the n8n UI. n8n workflows are JSON files; the user is new to n8n, so explain each workflow in the README.
+Claude Code should generate everything needed to run ApplyNow AI locally, and the user imports the n8n workflows through the n8n UI. n8n workflows are JSON files; the user is new to n8n, so explain each workflow in the README.
 
 **Generate these artifacts:**
 
@@ -85,13 +85,13 @@ applypilot/
 
 ## System flow
 
-&#91;embedded content: ApplyPilot flow · 3 workers, 1 review loop\]
+&#91;embedded content: ApplyNow AI flow · 3 workers, 1 review loop\]
 
 A new posting goes through the planner, the three workers and the write-and-review loop; a follow-up message skips all of that and revises the stored letter. Claude Code should reproduce this flow as Mermaid in `docs/architecture.md`.
 
 ## Workflows
 
-ApplyPilot is eight n8n workflows: one main orchestrator, one ingestion workflow, and six sub-workflows that start with a "When Executed by Another Workflow" trigger.
+ApplyNow AI is eight n8n workflows: one main orchestrator, one ingestion workflow, and six sub-workflows that start with a "When Executed by Another Workflow" trigger.
 
 ### 00 Ingest Profile (run manually)
 
@@ -237,7 +237,7 @@ Scores are 1–5. `pass` is true only if `fabricated_claims` is empty and every 
 
 ## Memory and context management
 
-ApplyPilot keeps three layers of memory, and every LLM step receives only the slice of context it needs.
+ApplyNow AI keeps three layers of memory, and every LLM step receives only the slice of context it needs.
 
 | Layer | Storage | What it holds | Who reads it |
 | --- | --- | --- | --- |

@@ -11,7 +11,7 @@ Kubernetes isn't anywhere in John Doe's profile. That's why the forced sentence 
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00–0:15 | Chat page, posting pasted | "This is ApplyPilot, a job-application agent I built in n8n. I paste a job posting, and it gives back a fit analysis, a cover letter and interview prep. The candidate, John Doe, is fictional." |
+| 0:00–0:15 | Chat page, posting pasted | "This is ApplyNow AI, a job-application agent I built in n8n. I paste a job posting, and it gives back a fit analysis, a cover letter and interview prep. The candidate, John Doe, is fictional." |
 | 0:15–0:40 | `01` canvas, zone by zone | "One orchestrator workflow runs everything. First, safety checks: hidden instructions in a posting are blocked. Then a planner writes a to-do list, and a loop hands each step to a specialist worker: posting analyzer, company researcher, CV matcher. That's **Plan and Execute** and **Orchestrator-Worker**." |
 | 0:40–1:00 | Top of the reply: **How I worked** | "Here's the plan it made, with its reasons. The company researcher is an agent with web search and a page fetcher, and it decides what to look up. That's **Tool Use**." |
 | 1:00–1:25 | **Fit** section | "Fit score: every matched requirement is backed by an exact quote from the CV, and code checks each quote word for word. Gaps are listed honestly, and preferred skills count less than required ones." |

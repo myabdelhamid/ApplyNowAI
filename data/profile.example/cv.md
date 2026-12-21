@@ -1,6 +1,6 @@
 # John Doe — Backend Engineer
 
-> Fictional persona used for the ApplyPilot demo. Not a real person.
+> Fictional persona used for the ApplyNow AI demo. Not a real person.
 
 Rotterdam, Netherlands · john.doe@example.com · github.com/example-john
 

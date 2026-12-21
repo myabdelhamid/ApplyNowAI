@@ -1,6 +1,6 @@
 # John Doe — Projects
 
-> Fictional persona used for the ApplyPilot demo. Not a real person.
+> Fictional persona used for the ApplyNow AI demo. Not a real person.
 
 ## Shipment ETA service (Cargoline, 2024)
 
