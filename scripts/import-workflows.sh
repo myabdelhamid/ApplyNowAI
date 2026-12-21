@@ -15,6 +15,11 @@ done
 for id in $(sed -n 's/^  "id": "\(.*\)",$/\1/p' "${files[@]}"); do
   docker compose run --rm --no-deps n8n publish:workflow --id="$id"
 done
+# Import only (the cloud deploy): Cloud Run picks up the new versions when its revision restarts.
+if [[ "${APPLYPILOT_IMPORT_ONLY:-}" == "1" ]]; then
+  echo "Imported and published. Restart the service that serves the chat."
+  exit 0
+fi
 docker compose up -d n8n
 
 # n8n keeps serving the previously published version until it syncs its

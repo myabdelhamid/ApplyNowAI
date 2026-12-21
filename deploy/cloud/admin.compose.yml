@@ -1,0 +1,35 @@
+# Admin n8n for the public demo: runs on your laptop, connected to the Neon database.
+# Use it to create the owner account and credentials, import workflows and ingest the demo profile.
+# Cloud Run serves the chat from the same database, with its editor turned off.
+#
+#   docker compose -f deploy/cloud/admin.compose.yml up -d      # editor on http://localhost:5679
+#   docker compose -f deploy/cloud/admin.compose.yml down
+name: applynowai-cloud-admin
+
+services:
+  n8n:
+    image: n8nio/n8n:2.46.6
+    ports:
+      - 127.0.0.1:5679:5678
+    # Holds DB_POSTGRESDB_*, N8N_ENCRYPTION_KEY and APPLYPILOT_GCP_PROJECT. Git-ignored.
+    env_file: .env.cloud
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_SSL_ENABLED: "true"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      APPLYPILOT_MODEL_CHEAP: gemini-3.5-flash-lite
+      APPLYPILOT_MODEL_STRONG: gemini-3.8-flash
+      APPLYPILOT_EMBEDDING_MODEL: gemini-embedding-001
+      N8N_RESTRICT_FILE_ACCESS_TO: /data/profile
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "72"
+    volumes:
+      - admin_n8n_data:/home/node/.n8n
+      - ../../workflows:/repo/workflows:ro
+      # The public demo only ever uses the fictional John Doe profile.
+      - ../../data/profile.example:/data/profile:ro
+
+volumes:
+  admin_n8n_data:

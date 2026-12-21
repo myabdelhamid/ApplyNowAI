@@ -4,3 +4,4 @@ tests/fixtures/real/
 .superpowers/
 node_modules/
 .DS_Store
+deploy/cloud/.env.cloud
