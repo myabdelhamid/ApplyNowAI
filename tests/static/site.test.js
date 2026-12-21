@@ -23,3 +23,9 @@ test('page loads the config, the chat and the pinned widget styles', () => {
   assert.match(html, /id="chat"/);
   assert.match(html, /fictional/i, 'visitors must learn the profile is fictional');
 });
+
+test('website links to no source code', () => {
+  for (const file of ['index.html', 'chat.js', 'config.js']) {
+    assert.doesNotMatch(read(file), /github\.com|gitlab\.com|source code|read the code/i, file);
+  }
+});

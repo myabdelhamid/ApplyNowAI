@@ -327,11 +327,6 @@ del {
   background: var(--pen);
 }
 
-/* Your own CV */
-.own p { margin-top: 1rem; max-width: 56ch; color: var(--graphite); font-size: 1.125rem; }
-.own .button { margin-top: 1.75rem; }
-.own .stack { font-size: 0.95rem; margin-top: 2rem; }
-
 footer {
   border-top: 1px solid var(--rule);
   padding: 1.75rem var(--edge) 2.5rem;
