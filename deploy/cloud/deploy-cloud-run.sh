@@ -78,11 +78,14 @@ gcloud run deploy "$service" \
 
 echo "== Checking $url"
 chat="$url/webhook/applypilot-chat/chat"
-for _ in $(seq 1 36); do
-  if curl -sf -o /dev/null --max-time 20 "$chat"; then break; fi
+# Right after a rollout n8n can answer once and then briefly return 503, so wait for 3 answers in a row.
+streak=0
+for _ in $(seq 1 60); do
+  if curl -sf -o /dev/null --max-time 20 "$chat"; then streak=$((streak + 1)); else streak=0; fi
+  [[ $streak -ge 3 ]] && break
   sleep 5
 done
-curl -sf -o /dev/null --max-time 20 "$chat" || { echo "The chat page didn't answer." >&2; exit 1; }
+[[ $streak -ge 3 ]] || { echo "The chat page didn't answer 3 times in a row within 5 minutes." >&2; exit 1; }
 
 # The owner exists (created in the admin n8n), so nobody can claim this instance.
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST "$url/rest/owner/setup" -H 'content-type: application/json' -d '{}')
