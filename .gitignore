@@ -5,3 +5,4 @@ tests/fixtures/real/
 node_modules/
 .DS_Store
 deploy/cloud/.env.cloud
+.taste-skill/

@@ -56,6 +56,8 @@ env_vars=(
 )
 joined=$(printf '%s\n' "${env_vars[@]}" | paste -sd, -)
 
+# The startup probe holds traffic until n8n is ready. Without it, the first visitor after a quiet
+# period gets n8n's "starting up" page and the message is lost.
 gcloud run deploy "$service" \
   --project="$project" \
   --region="$region" \
@@ -69,6 +71,7 @@ gcloud run deploy "$service" \
   --min-instances=0 \
   --max-instances=1 \
   --timeout=900 \
+  --startup-probe=httpGet.path=/health/readiness,initialDelaySeconds=5,periodSeconds=5,timeoutSeconds=3,failureThreshold=48 \
   --set-env-vars="$joined" \
   --set-secrets="DB_POSTGRESDB_PASSWORD=applynowai-db-password:latest,N8N_ENCRYPTION_KEY=applynowai-encryption-key:latest" \
   --quiet

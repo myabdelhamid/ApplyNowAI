@@ -85,6 +85,16 @@ It imports the workflows into Neon, deploys a new Cloud Run revision, and checks
 
 To change the daily cap, run it with `APPLYPILOT_DAILY_MESSAGE_LIMIT=50 ./deploy/cloud/deploy-cloud-run.sh`.
 
+### 4. Website (Cloudflare Pages)
+
+The website in `site/` is plain HTML with n8n's chat widget. `site/config.js` holds the chat URL that the deploy prints.
+
+1. Create a free Cloudflare account, then open **Workers & Pages → Create → Pages → Connect to Git**.
+2. Choose this GitHub repository. Set **Project name** to `applynowai`, **Production branch** to `main`, **Framework preset** to `None`, leave **Build command** empty, and set **Build output directory** to `site`.
+3. Save and deploy. The site is at `https://applynowai.pages.dev`, and Cloudflare publishes it again on every push to `main`.
+
+To preview it locally: `python3 -m http.server 8787 --directory site`, then open http://localhost:8787.
+
 ## Day to day
 
 - **Cold start:** the first message after a quiet period waits for n8n to start.

@@ -1,0 +1,362 @@
+/* ApplyNow AI. The page borrows the marks of someone checking a letter against a CV:
+   a highlighter for evidence that holds, a red pen for what doesn't. */
+:root {
+  --paper: #ffffff;
+  --ink: #1a1d2e;
+  --graphite: #565b70;
+  --rule: #dcdee5;
+  --tint: #f3f4f7;
+  --marker: #fbe38e;
+  --pen: #b3261e;
+  --measure: 66ch;
+  --edge: clamp(1.25rem, 5vw, 4.5rem);
+  --gap: clamp(4.5rem, 10vw, 8.5rem);
+
+  /* n8n chat widget */
+  --chat--font-family: "Public Sans", system-ui, sans-serif;
+  --chat--color--primary: #1a1d2e;
+  --chat--color--primary-shade-50: #2a2e44;
+  --chat--color--primary--shade-100: #363b55;
+  --chat--color--secondary: #1a1d2e;
+  --chat--color-secondary-shade-50: #2a2e44;
+  --chat--color-dark: #1a1d2e;
+  --chat--header--background: #1a1d2e;
+  --chat--header--color: #ffffff;
+  --chat--heading--font-size: 1.35rem;
+  --chat--subtitle--font-size: 0.95rem;
+  --chat--message--font-size: 1rem;
+  --chat--message-line-height: 1.55;
+  --chat--message--bot--background: #f3f4f7;
+  --chat--message--bot--color: #1a1d2e;
+  --chat--message--user--background: #1a1d2e;
+  --chat--message--user--color: #ffffff;
+  --chat--message--border-radius: 6px;
+  --chat--border-radius: 6px;
+  --chat--input--font-size: 1rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Public Sans", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p, dl, dd, ol, ul, blockquote, figure { margin: 0; }
+h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.6rem);
+  font-weight: 720;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  max-width: 22ch;
+}
+
+a { color: inherit; text-underline-offset: 0.2em; }
+a:focus-visible, .button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+mark { background: var(--marker); color: inherit; padding: 0 0.08em; }
+
+.skip {
+  position: absolute;
+  left: var(--edge);
+  top: -4rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  z-index: 10;
+}
+.skip:focus { top: 1rem; }
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  text-decoration: none;
+  line-height: 1.2;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.button:hover { background: #2f3450; border-color: #2f3450; }
+.button.quiet { background: transparent; color: var(--ink); }
+.button.quiet:hover { background: var(--tint); }
+
+/* Sheets: a piece of paper from the application. The small grey line says where it came from. */
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1.1rem 1.3rem 1.25rem;
+}
+.from {
+  color: var(--graphite);
+  font-size: 0.875rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Header */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem var(--edge);
+  border-bottom: 1px solid var(--rule);
+}
+.brand { font-weight: 760; letter-spacing: -0.02em; font-size: 1.15rem; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: clamp(1rem, 2.5vw, 2rem); font-weight: 500; }
+.top nav a { text-decoration: none; padding: 0.4rem 0; }
+.top nav a:hover { text-decoration: underline; }
+
+/* Sections share one horizontal edge and one vertical rhythm. */
+main > section { padding: var(--gap) var(--edge) 0; }
+main > section:last-child { padding-bottom: var(--gap); }
+.lead { color: var(--graphite); max-width: var(--measure); margin-top: 1rem; font-size: 1.125rem; }
+
+/* Opening: the pitch, then the one idea of the page traced across three documents. */
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+  gap: clamp(2.5rem, 5vw, 5rem);
+  align-items: center;
+  padding-top: clamp(3rem, 8vw, 6.5rem);
+}
+.pitch h1 {
+  font-size: clamp(2.4rem, 1.2rem + 3.6vw, 4.4rem);
+  line-height: 1.02;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.pitch p { margin-top: 1.5rem; font-size: 1.2rem; color: var(--graphite); max-width: 34ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+.trace {
+  display: grid;
+  gap: 0.9rem;
+  position: relative;
+  padding-left: 1.5rem;
+  border-left: 2px solid var(--ink);
+}
+.trace .sheet:nth-child(2) { margin-left: clamp(0rem, 2.5vw, 2rem); }
+.trace .sheet:nth-child(3) { margin-left: clamp(0rem, 5vw, 4rem); }
+.trace .sheet p:last-child { font-size: 1.05rem; }
+.trace figcaption { color: var(--graphite); font-size: 0.9rem; max-width: 46ch; }
+
+/* The one moment of motion: the highlighter runs down the three documents. */
+.trace mark {
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 100% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trace mark {
+    background-size: 0% 100%;
+    animation: highlight 520ms cubic-bezier(.3, .7, .3, 1) forwards;
+  }
+  .trace .sheet:nth-child(1) mark { animation-delay: 400ms; }
+  .trace .sheet:nth-child(2) mark { animation-delay: 950ms; }
+  .trace .sheet:nth-child(2) mark + mark { animation-delay: 1250ms; }
+  .trace .sheet:nth-child(3) mark { animation-delay: 1700ms; }
+  .trace .sheet:nth-child(3) mark + mark { animation-delay: 2000ms; }
+}
+@keyframes highlight { to { background-size: 100% 100%; } }
+
+/* Try it */
+.try {
+  background: var(--tint);
+  margin-top: var(--gap);
+  padding-bottom: var(--gap);
+}
+.try .intro p { margin-top: 1rem; max-width: 52ch; font-size: 1.125rem; color: var(--graphite); }
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: 2.25rem;
+  align-items: start;
+}
+.chat {
+  height: min(720px, 82svh);
+  min-height: 520px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.facts { list-style: none; padding: 0; color: var(--graphite); font-size: 0.975rem; }
+.facts li { padding: 0.9rem 0; border-top: 1px solid var(--rule); }
+.facts li:first-child { border-top: 0; padding-top: 0; }
+
+/* Result */
+.report {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+  grid-template-areas:
+    "score evidence"
+    "score gaps"
+    "score review";
+  column-gap: clamp(2rem, 5vw, 5rem);
+  margin-top: 2.5rem;
+  border-top: 2px solid var(--ink);
+  padding-top: 2rem;
+}
+.score { grid-area: score; color: var(--graphite); font-size: 1rem; }
+.score strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(5rem, 3rem + 8vw, 9rem);
+  font-weight: 760;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.evidence { grid-area: evidence; }
+.evidence > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.evidence > div:first-child { padding-top: 0; }
+.evidence dt { font-weight: 650; }
+.evidence dd { color: var(--graphite); }
+.evidence dd mark { color: var(--ink); }
+.gaps { grid-area: gaps; margin-top: 1.25rem; }
+.review { grid-area: review; margin-top: 0.5rem; color: var(--graphite); }
+
+/* A gap stays a gap */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin-top: 2.25rem;
+  align-items: start;
+}
+.pair .sheet p:last-child { font-size: 1.25rem; line-height: 1.4; }
+.missing {
+  text-decoration: underline wavy var(--pen);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+}
+.answer { max-width: 44ch; }
+.answer blockquote {
+  margin-top: 1.25rem;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--ink);
+  font-size: 1.125rem;
+}
+
+/* Caught */
+.caught {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+.draft p:last-child { font-size: 1.1rem; }
+del {
+  color: var(--pen);
+  text-decoration: line-through 2px var(--pen);
+}
+.explain p { margin-top: 1rem; color: var(--graphite); max-width: 50ch; }
+
+/* How a run works: a real sequence, so it is numbered. */
+.steps {
+  list-style: none;
+  padding: 0;
+  margin-top: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(1.5rem, 3vw, 2.5rem);
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  padding: 1rem 0 1.75rem;
+  border-top: 1px solid var(--rule);
+  color: var(--graphite);
+}
+.steps li::before {
+  content: counter(step);
+  display: block;
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 1;
+  margin-bottom: 0.75rem;
+  color: var(--ink);
+}
+.steps strong { color: var(--ink); font-weight: 650; }
+
+/* Patterns */
+.patterns dl { margin-top: 2.25rem; border-top: 2px solid var(--ink); }
+.patterns dl > div {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.patterns dt { font-weight: 650; }
+.patterns dd { color: var(--graphite); max-width: var(--measure); }
+
+/* Guardrails */
+.guard ul { list-style: none; padding: 0; margin-top: 1.75rem; max-width: var(--measure); }
+.guard li { padding: 0.8rem 0 0.8rem 1.6rem; border-bottom: 1px solid var(--rule); position: relative; }
+.guard li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1.45em;
+  width: 0.8rem;
+  height: 2px;
+  background: var(--pen);
+}
+
+/* Your own CV */
+.own p { margin-top: 1rem; max-width: 56ch; color: var(--graphite); font-size: 1.125rem; }
+.own .button { margin-top: 1.75rem; }
+.own .stack { font-size: 0.95rem; margin-top: 2rem; }
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 1.75rem var(--edge) 2.5rem;
+  color: var(--graphite);
+  font-size: 0.95rem;
+}
+
+/* Tablet and phone */
+@media (max-width: 900px) {
+  .opening, .caught, .pair { grid-template-columns: minmax(0, 1fr); }
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .facts { order: -1; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "score" "evidence" "gaps" "review";
+  }
+  .score { margin-bottom: 1.75rem; }
+}
+@media (max-width: 560px) {
+  body { font-size: 1rem; }
+  .top nav a[href="#how"] { display: none; }
+  .trace { padding-left: 1rem; }
+  .trace .sheet:nth-child(n) { margin-left: 0; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .evidence > div, .patterns dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+  .chat { min-height: 480px; height: 78svh; }
+}

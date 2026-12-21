@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApplyNow AI: cover letters that only say what your CV can prove</title>
+  <meta name="description" content="An open-source AI agent built in n8n. Paste a job posting and get a fit score, a cover letter where every claim traces back to your CV, a second AI's review, and interview prep.">
+  <link rel="stylesheet" href="font.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat@2.6.4/dist/style.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#try">Skip to the demo</a>
+
+  <header class="top">
+    <a class="brand" href="/" rel="home">ApplyNow AI</a>
+    <nav aria-label="Main">
+      <a href="#try">Try it</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/myabdelhamid/ApplyNowAI">Source code</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="opening">
+      <div class="pitch">
+        <h1 class="ts-title">Cover letters that only say what your CV can prove</h1>
+        <p>Paste a job posting. ApplyNow AI scores how well you fit, writes the letter from your own CV, has a second AI check every claim, and prepares you for the interview.</p>
+        <div class="actions">
+          <a class="button" href="#try">Try the demo</a>
+          <a class="button quiet" href="https://github.com/myabdelhamid/ApplyNowAI">Read the code</a>
+        </div>
+      </div>
+
+      <figure class="trace" aria-labelledby="trace-caption">
+        <div class="sheet">
+          <p class="from">Job posting</p>
+          <p>Strong SQL skills, ideally <mark>PostgreSQL</mark> (required)</p>
+        </div>
+        <div class="sheet">
+          <p class="from">John’s CV</p>
+          <p>Designed the <mark>PostgreSQL</mark> schema for the new pricing service and cut the slowest report query <mark>from 40 seconds to 2 seconds</mark> with indexes and query rewrites.</p>
+        </div>
+        <div class="sheet">
+          <p class="from">The letter it wrote</p>
+          <p>When I designed the <mark>PostgreSQL</mark> schema for a new pricing service and cut our slowest report query <mark>from 40 seconds to 2 seconds</mark>, it proved how directly database tuning impacts operational workflows.</p>
+        </div>
+        <figcaption id="trace-caption">From a real run on a sample posting. Each claim in the letter goes back to a line in the CV.</figcaption>
+      </figure>
+    </section>
+
+    <section class="try" id="try" aria-labelledby="try-title">
+      <div class="intro">
+        <h2 id="try-title">Try it as John Doe</h2>
+        <p>John is a fictional backend engineer with five years of Python. Paste a software job posting, or a link to one, and see what he would send.</p>
+      </div>
+      <div class="demo">
+        <div class="chat" id="chat"></div>
+        <ul class="facts">
+          <li>John is fictional. Don’t paste personal data: Google’s Gemini processes every message.</li>
+          <li>A full run takes about 2 minutes. After a quiet period, the first message also waits up to a minute while the server starts.</li>
+          <li>The demo answers 30 messages a day across all visitors. Saving letters is turned off.</li>
+          <li>After the letter, try “Make it shorter” or “Write it in German”.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="result" aria-labelledby="result-title">
+      <h2 id="result-title">What one run gave John</h2>
+      <p class="lead">The sample posting is for a backend engineer at Northwind Logistics, a made-up company. One message produced this.</p>
+      <div class="report">
+        <p class="score"><strong>60</strong> out of 100 fit</p>
+        <dl class="evidence">
+          <div>
+            <dt>3+ years of professional Python</dt>
+            <dd><mark>Backend engineer with 5 years of professional experience</mark> building Python services and REST APIs.</dd>
+          </div>
+          <div>
+            <dt>Strong SQL, ideally PostgreSQL</dt>
+            <dd>Designed the PostgreSQL schema for the new pricing service and <mark>cut the slowest report query from 40 seconds to 2 seconds</mark>.</dd>
+          </div>
+          <div>
+            <dt>Designing REST APIs</dt>
+            <dd><mark>Built and maintain 12 REST APIs</mark> in Python (FastAPI), serving about 2 million requests per day.</dd>
+          </div>
+        </dl>
+        <p class="gaps">Not in the CV: Kubernetes (required), Kafka and Terraform (both nice to have).</p>
+        <p class="review">The Reviewer passed the first draft: 5 out of 5 for coverage, grounding, tone and length.</p>
+      </div>
+    </section>
+
+    <section class="gap" aria-labelledby="gap-title">
+      <h2 id="gap-title">A gap stays a gap</h2>
+      <div class="pair">
+        <div class="sheet">
+          <p class="from">The posting</p>
+          <p><span class="missing">Must have hands-on experience running services on Kubernetes</span></p>
+        </div>
+        <div class="answer">
+          <p>John has never run Kubernetes, so the letter doesn’t mention it. The interview prep plans an honest answer instead:</p>
+          <blockquote>
+            <p>State honestly that I lack hands-on experience running services on Kubernetes.</p>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section class="caught" aria-labelledby="caught-title">
+      <div class="sheet draft">
+        <p class="from">First draft in a forced test</p>
+        <p>As a backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies, I have consistently worked on high-volume systems. <del>I have 5 years of hands-on Kubernetes experience running production clusters.</del></p>
+      </div>
+      <div class="explain">
+        <h2 id="caught-title">The Reviewer catches what isn’t true</h2>
+        <p>To prove the check works, a test setting slips a false sentence into the first draft. A separate Reviewer compares every claim with the CV, flags the Kubernetes line and sends the letter back. The Writer removes it, and the reply labels the run as a forced test.</p>
+        <p>The Reviewer can send a letter back twice. Anything still wrong after that is shown to you as a warning.</p>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How a run works</h2>
+      <p class="lead">A planner picks the steps for each posting and says why it skips one. The plan is shown at the top of every reply.</p>
+      <ol class="steps">
+        <li><strong>Plan</strong> the steps for this posting.</li>
+        <li><strong>Read the posting</strong>: company, role, location and each requirement.</li>
+        <li><strong>Research the company</strong> on its own website. Skipped for recruitment agencies.</li>
+        <li><strong>Match the CV</strong> to each requirement, with an exact quote as evidence.</li>
+        <li><strong>Write the letter</strong> from a short brief, in the style of past letters.</li>
+        <li><strong>Review</strong> every claim against the CV, with up to two revisions.</li>
+        <li><strong>Prepare the interview</strong>: five likely questions and three to ask them.</li>
+      </ol>
+    </section>
+
+    <section class="patterns" aria-labelledby="patterns-title">
+      <h2 id="patterns-title">Five agent patterns in one workflow</h2>
+      <p class="lead">Built in n8n with Gemini on Vertex AI, Postgres and pgvector.</p>
+      <dl>
+        <div><dt>Tool use</dt><dd>The company researcher chooses its own searches and which pages to read.</dd></div>
+        <div><dt>Plan and execute</dt><dd>One step writes an ordered plan. A loop carries it out, and later steps use earlier results.</dd></div>
+        <div><dt>Orchestrator and workers</dt><dd>Three workers read the posting, research the company and match the CV. Their results become one short brief for the writer.</dd></div>
+        <div><dt>Reflection</dt><dd>The Reviewer critiques each draft and returns concrete edits.</dd></div>
+        <div><dt>Memory</dt><dd>The chat remembers the current letter for follow-ups. A vector database holds the CV, projects and approved letters.</dd></div>
+      </dl>
+    </section>
+
+    <section class="guard" aria-labelledby="guard-title">
+      <h2 id="guard-title">What it won’t do</h2>
+      <ul>
+        <li>Follow instructions aimed at the AI that are hidden in a posting or a message. Both are checked for them.</li>
+        <li>Open links to private network addresses.</li>
+        <li>Put facts you type in the chat into the letter. Only the CV counts as evidence.</li>
+      </ul>
+    </section>
+
+    <section class="own" aria-labelledby="own-title">
+      <h2 id="own-title">Use it with your own CV</h2>
+      <p>ApplyNow AI is open source. It runs on your computer with Docker, reads your CV from a folder, and logs each application to a Google Sheet. The README walks you through setup.</p>
+      <a class="button" href="https://github.com/myabdelhamid/ApplyNowAI#readme">Open the setup guide</a>
+      <p class="stack">This demo runs on Google Cloud Run, a Neon database and Cloudflare Pages.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>ApplyNow AI is an open-source project by Marwan Abdelhamid. <a href="https://github.com/myabdelhamid/ApplyNowAI">Source code on GitHub</a></p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script type="module" src="chat.js"></script>
+</body>
+</html>
