@@ -235,6 +235,8 @@ test('the PDF text is checked, with one retry (C44, C45)', () => {
   assert.equal(pdfCheck({ ...made, text: goodText.replace('Shopwise', '') }, 1), 'failed');
   assert.equal(pdfCheck({ ...made, text: `${goodText} oﬃce` }, 1), 'failed');
   assert.equal(pdfCheck({ ...made, fits: false, pdf_base64: null }), 'too_long');
+  // An almost empty PDF is a broken one, not a font problem.
+  assert.equal(pdfCheck({ ...made, text: 'John Doe' }, 1), 'failed');
   assert.equal(pdfCheck({ error: 'connect ECONNREFUSED' }), 'failed');
 });
 
@@ -247,4 +249,69 @@ test('only 42 CV Tailor knows about test content', () => {
   const dir = path.join(__dirname, '..', '..', 'workflows');
   const users = fs.readdirSync(dir).filter((f) => fs.readFileSync(path.join(dir, f), 'utf8').includes('test_content'));
   assert.deepEqual(users, ['42_cv_tailor.json']);
+});
+
+test('names with # and + work in answers, lines and skills', () => {
+  const questions = ['C#', 'C++'].map((skill, i) => ({ n: i + 1, skill, requirement: skill, priority: 'required' }));
+  const d = 'used it at Cargoline to build a label printer';
+  const data = input({ questions, message: `1 yes: ${d}, 2 no` });
+  const r = check(data, (c) => {
+    c.experience[0].bullets.push({ text: 'Built a label printer in C#.', relevance: 80, sources: ['answer:1'], why: '' });
+    c.skills[0].items.push('C++');
+  }, { said: [[1, 'yes', d], [2, 'no']] });
+  assert.match(texts(r), /label printer in C#/);
+  assert.ok(skillsOf(r).includes('C#'));
+  assert.ok(!skillsOf(r).includes('C++'));
+});
+
+test('a clear "no" wins, whatever the model read (C8)', () => {
+  const wrong = [[1, 'yes'], [2, 'yes'], [3, 'yes']];
+  const has = (message) => answers(input({ message }), wrong).answers.map((a) => a.has);
+  assert.deepEqual(has('1 no, 2 yes, 3 yes'), [false, true, true]);
+  assert.deepEqual(has('1. Yes\n2. No\n(3) no.'), [true, false, false]);
+  assert.deepEqual(has('1 yes: moved 3 apps, 2 no longer in use, 2 yes, 3 yes'), [true, true, true]);
+});
+
+test('"none of them" answers everything', () => {
+  const r = answers(input({ message: 'None of them.' }));
+  assert.deepEqual([r.status, r.answers.map((a) => a.has)], ['ok', [false, false, false]]);
+});
+
+test('a verdict with an unknown item number is not a pass (C25)', () => {
+  const r = check(input(), (c) => { c.experience[0].bullets[0].text = 'Led 12 REST APIs.'; }, { failed: { 'exp1.b1': [24] } });
+  assert.equal(job(r, 0)[0].text, original(0, 0));
+});
+
+// The end of a run where every answer was yes.
+const finish = (gaps, over = {}) => {
+  const questions = [{ n: 1, skill: 'Kafka', requirement: gaps[0], priority: 'required' }];
+  const data = input({ questions, message: '1 yes', match: { ...match, matched: [], gaps }, ...over });
+  const checked = check(data, () => {}, { said: [[1, 'yes']] });
+  return run('Finish', {}, { 'When Executed by Another Workflow': data, 'Check Answers': answers(data, [[1, 'yes']]), 'Check Content': checked, 'Check PDF': { ...made, status: 'done', tries: 1, ...over.pdf }, 'Store CV': { id: 'x' } }, { $env: {} });
+};
+
+test('a yes closes only the requirement it settles completely (C13)', () => {
+  assert.deepEqual(finish(['Experience with Kafka']).gaps, []);
+  const degree = "Master's degree and experience with Kafka";
+  const r = finish([degree], { still_open: [degree] });
+  assert.deepEqual([r.gaps, r.coverage_after], [[degree], 0]);
+  assert.deepEqual(finish(['At least three years of Kafka']).gaps, ['At least three years of Kafka']);
+});
+
+test('characters the PDF font lacks get their own message, with the line (C45)', () => {
+  const cv = structuredClone(john);
+  cv.experience[0].bullets[0].text = 'Built the Привет service.';
+  const text = goodText.replace(john.experience[0].bullets[0].text, 'Built the \uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD service.');
+  const r = run('Check PDF', { ...made, text }, { 'Check Content': { render: cv } }, { $runIndex: 0 });
+  assert.equal(r.status, 'unreadable');
+  const reply = finish(['Kafka'], { pdf: { ...r, dropped: [] } }).reply;
+  assert.match(reply, /Built the Привет service\./);
+  assert.doesNotMatch(reply, /in a minute|Download/);
+});
+
+test('accents and invisible characters from a Mac do not fail the PDF check (C45)', () => {
+  const cv = structuredClone(john);
+  cv.experience[0].bullets[0].text = 'Built the cafe\u0301 ser\u00advice\u200b.';
+  const text = goodText.replace(john.experience[0].bullets[0].text, 'Built the café service.');
+  assert.equal(run('Check PDF', { ...made, text }, { 'Check Content': { render: cv } }, { $runIndex: 0 }).status, 'done');
 });

@@ -70,3 +70,27 @@ test('42 CV Tailor runs only when nothing is missing, and gets no answers (C2)',
   const sent = run('Tailor Input', { not_askable: ['A degree'] }, { 'When Executed by Another Workflow': input });
   assert.deepEqual(sent, { posting: full.posting, match: full.match, cv, session_id: 's', questions: [], message: '', not_askable: ['A degree'], not_asked: [] });
 });
+
+test('names with # and + work: C# is not C++ or C', () => {
+  const r = questions(plus((x) => x.posting.keywords.push('C#', 'F#', 'C++')));
+  assert.deepEqual(r.questions.map((q) => q.skill), ['C#', 'F#', 'C++']);
+  const collected = run('Collect Gaps', { ...plus((x) => x.posting.keywords.push('C#', 'C++')), cv: { ...cv, summary: 'Built C# apps.' } });
+  assert.deepEqual(collected.items.map((i) => i.text), ['C++']);
+});
+
+test('a requirement that no yes can settle completely is marked (C13)', () => {
+  const both = "Master's degree and experience with Kafka";
+  const split = (text) => (text === both ? [{ skill: "Master's degree", kind: 'degree' }, { skill: 'Kafka', kind: 'skill' }] : [{ skill: text, kind: 'skill' }]);
+  // Kafka is asked for another requirement first, so the mark can't depend on the question.
+  const r = questions(plus((x) => { x.posting.must_have.push('Kafka', both); x.match.gaps.push('Kafka', both); }), split);
+  assert.deepEqual(r.questions.map((q) => q.skill), ['Kafka']);
+  assert.deepEqual(r.still_open, [both]);
+});
+
+test('a requirement with a skill over the limit is marked, unless one of them is enough (C13)', () => {
+  const nine = Array.from({ length: 9 }, (_, i) => `Skill${i}`);
+  const split = (text) => text.replace('Knowledge of ', '').split(/ and | or /).map((skill) => ({ skill, kind: 'skill' }));
+  const ask = (gap) => questions(plus((x) => { x.posting.must_have.push(...nine, gap); x.match.gaps.push(...nine, gap); }), split);
+  assert.deepEqual(ask('Knowledge of Kafka and Helm').still_open, ['Knowledge of Kafka and Helm']);
+  assert.deepEqual(ask('Knowledge of Kafka or Helm').still_open, []);
+});

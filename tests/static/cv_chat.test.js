@@ -75,3 +75,36 @@ test('the file name comes from the CV, with safe characters only', () => {
   assert.equal(name('Zoë "X"\r\nO\'Brien', 'tex'), 'Zoe_X_O_Brien_CV.tex');
   assert.equal(name('', 'pdf'), 'CV.pdf');
 });
+
+test('natural answers are recognised while questions are open', () => {
+  const two = open('Kubernetes', 'C#');
+  const long = 'and we kept it running for the whole team '.repeat(12);
+  for (const m of [
+    '1. Kubernetes: no\n2. C#: yes, used it at Cargoline, see https://example.com/work', `C#: yes, used it at Cargoline ${long}`, '- Kubernetes: no\n- C#: yes', 'kubernetes no, C# yes',
+    '1 and 2 no', '1, 2: no', '(1) yes', '#1 yes', '1 – yes', '1 yep', '2: nope', 'none of them', 'None of these.',
+  ]) assert.equal(typeOf(m, two), 'cv_answers', m);
+  for (const m of ['Kubernetes is hard, make it shorter', '2 yellow flags in this letter?', 'Is C# required?']) assert.equal(typeOf(m, two), 'follow_up', m);
+});
+
+test('a posting that starts with "No" is still a posting', () => {
+  assert.equal(typeOf(`No two days are the same here. ${POSTING}`, open('Kafka')), 'new_posting_text');
+  assert.equal(typeOf('yes used it at Cargoline', open('Kafka')), 'cv_answers');
+});
+
+test('"Tailor my CV" also works in quotes, as the reply prints it, and with small additions', () => {
+  for (const m of ['"Tailor my CV"', '“Tailor my CV”.', 'Tailor my CV please', 'tailor cv', 'Tailor my CV for this job']) assert.equal(typeOf(m), 'tailor_cv', m);
+});
+
+test('what a yes can not settle stays with the open questions, and a very long answer is cut', () => {
+  const asked = { next: 'ask', reply: 'x', questions: [question(1, 'Kafka')], not_asked: [], not_askable: [], still_open: ['A degree and Kafka'] };
+  const { cv } = run(main, 'CV Result', asked, { 'Resolve Type': { cv: null } });
+  assert.deepEqual(cv.still_open, ['A degree and Kafka']);
+  const sent = run(main, 'CV Tailor Input', { brief: { posting: {}, match: {} }, cv_master: {} }, { 'Resolve Type': { cv, chatInput: 'x'.repeat(20000) }, 'Chat Trigger': { sessionId: 's' } });
+  assert.deepEqual([sent.still_open, sent.message.length], [['A degree and Kafka'], 12000]);
+});
+
+test('a long row of digits does not hold up the chat', () => {
+  const start = Date.now();
+  typeOf(`${'1'.repeat(40)} x`, open('Kafka', 'Go'));
+  assert.ok(Date.now() - start < 1000);
+});

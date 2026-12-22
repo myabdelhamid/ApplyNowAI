@@ -12,8 +12,10 @@ const SPECIAL = {
   '\\': '\\textbackslash{}', '{': '\\{', '}': '\\}', '#': '\\#', $: '\\$', '%': '\\%', '&': '\\&', _: '\\_',
   '~': '\\textasciitilde{}', '^': '\\textasciicircum{}',
 };
+// Split accents are joined, and invisible and control characters removed: the PDF text would lose them.
+const clean = (text) => String(text ?? '').normalize('NFC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '');
 // One pass, so the braces of a replacement are never escaped again.
-const escapeTex = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().replace(/[\\{}#$%&_~^]/g, (c) => SPECIAL[c]);
+const escapeTex = (text) => clean(text).trim().replace(/[\\{}#$%&_~^]/g, (c) => SPECIAL[c]);
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const NOW_WORDS = /^(present|today|now|current|heute|aktuell)$/i;
@@ -49,7 +51,8 @@ function monthsWorked(jobs, now) {
   return total;
 }
 
-const bullets = (list) => (list.length ? ['\\begin{itemize}', ...list.map((b) => `\\item ${escapeTex(b.text)}`), '\\end{itemize}'] : []);
+// The {} stops LaTeX from reading a bullet's own [brackets] as an option.
+const bullets = (list) => (list.length ? ['\\begin{itemize}', ...list.map((b) => `\\item{}${escapeTex(b.text)}`), '\\end{itemize}'] : []);
 const lines = (list) => list.map((text) => `${escapeTex(text)}\\par`);
 
 function toTex(cv, level, now = new Date()) {

@@ -49,6 +49,15 @@ test('special characters are printed, and no LaTeX command runs', () => {
   assert.doesNotMatch(text, /root:/);
 });
 
+test('brackets, split accents and invisible characters stay readable', () => {
+  const cv = copy();
+  cv.experience[0].bullets[0].text = '[Internal tool] Built a cafe\u0301 ser\u00advice\u200b.';
+  cv.experience[0].bullets[1].text = '[Unclosed bracket';
+  const text = flat(render(cv).text);
+  assert.ok(text.includes('[Internal tool] Built a café service.'), text);
+  assert.ok(text.includes('[Unclosed bracket'), text);
+});
+
 test('a long CV loses its least relevant bullets and stays one page (C43)', () => {
   const cv = copy();
   for (const job of cv.experience) {
@@ -60,7 +69,7 @@ test('a long CV loses its least relevant bullets and stays one page (C43)', () =
   assert.equal(r.level, 4);
   assert.ok(r.dropped.length > 0);
   // The text belongs to the PDF that is returned, not to another try.
-  assert.equal(r.text.match(/•/g).length, r.tex.match(/\\item /g).length);
+  assert.equal(r.text.match(/•/g).length, r.tex.match(/^\\item\{\}/gm).length);
 });
 
 test('a CV that can never fit gives no PDF (C44)', () => {

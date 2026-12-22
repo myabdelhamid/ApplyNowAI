@@ -60,8 +60,8 @@ jobs:
       - name: Use the demo profile
         run: cp -r data/profile.example data/profile
 
-      - name: Start Postgres
-        run: docker compose up -d --wait postgres
+      - name: Start Postgres and the PDF service
+        run: docker compose up -d --build --wait postgres cv-renderer
 
       - name: Import credentials
         env:

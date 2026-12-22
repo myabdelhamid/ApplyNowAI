@@ -53,3 +53,9 @@ test('00 and 40 clean LaTeX in the same way', () => {
   assert.ok(helper(code('40_cv_reader.json', 'Plain Text')));
   assert.equal(helper(code('00_ingest_profile.json', 'Plain Text')), helper(code('40_cv_reader.json', 'Plain Text')));
 });
+
+test('accents are joined and invisible characters removed before the CV is read', () => {
+  const node = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'workflows', '40_cv_reader.json'), 'utf8')).nodes.find((n) => n.name === 'Plain Text');
+  const out = new Function('$json', node.parameters.jsCode)({ cv_text: 'Cafe\u0301 ser\u00advice\u200b', projects_text: '' })[0].json;
+  assert.equal(out.cv, 'Café service');
+});

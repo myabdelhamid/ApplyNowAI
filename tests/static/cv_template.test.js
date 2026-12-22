@@ -112,7 +112,7 @@ test('the first level that fits is used, and nothing is dropped (C42)', async ()
 });
 
 // Two pages until only `max` bullets are left.
-const fitsWith = (max) => fakeCompile((call, tex) => (tex.match(/\\item /g).length > max ? 2 : 1));
+const fitsWith = (max) => fakeCompile((call, tex) => (tex.match(/\\item\{\}/g).length > max ? 2 : 1));
 
 test('then the least relevant bullets go, and no more than needed (C43)', async () => {
   const r = await fitOnePage(john, fitsWith(6));
@@ -133,10 +133,10 @@ test('a very long CV needs few compiles, and the result matches its PDF', async 
   const cv = copy();
   cv.experience[0].bullets = Array.from({ length: 60 }, (_, i) => ({ id: `exp1.b${i + 1}`, text: `Bullet ${i + 1}.`, relevance: 100 - i, sources: [] }));
   let calls = 0;
-  const compile = fakeCompile((call, tex) => ((calls = call), tex.match(/\\item /g).length > 17 ? 2 : 1));
+  const compile = fakeCompile((call, tex) => ((calls = call), tex.match(/\\item\{\}/g).length > 17 ? 2 : 1));
   const r = await fitOnePage(cv, async (tex) => ({ ...(await compile(tex)), pdf: tex }));
   assert.equal(r.pdf, r.tex);
-  assert.equal(r.tex.match(/\\item /g).length, 17);
+  assert.equal(r.tex.match(/\\item\{\}/g).length, 17);
   assert.ok(calls <= 12, `${calls} compiles`);
 });
 
@@ -146,4 +146,14 @@ test('a CV that never fits gives no PDF, and every job keeps a bullet (C43, C44)
   assert.equal(r.pdf, null);
   assert.equal(r.level, 4);
   assert.deepEqual(bulletIds(john).filter((id) => !r.dropped.includes(id)), ['exp1.b1', 'exp2.b2']);
+});
+
+test('a bullet that starts with a bracket keeps it', () => {
+  const cv = copy();
+  cv.experience[0].bullets[0].text = '[Internal tool] Built it.';
+  assert.match(toTex(cv, 1, NOW), /\\item\{\}\[Internal tool\] Built it\./);
+});
+
+test('accents are joined, and invisible and control characters are removed', () => {
+  assert.equal(escapeTex('cafe\u0301 ser\u00advice\u200b\u0007 a\tb'), 'café service a b');
 });

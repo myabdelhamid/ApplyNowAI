@@ -33,7 +33,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const message = $json.chatInput.trim();\n// \"approve\" must be the whole message, so \"is this final?\" is never an approval.\nconst approve = /^(approve|approved|final|looks final)[.!]*$/i.test(message);\nconst tailor = /^(please\\s+)?(tailor|adapt|customi[sz]e)\\s+(my|the)\\s+(cv|resume|résumé)[.!]*$/i.test(message);\n// Could be an answer to open CV questions. Resolve Type decides, once it knows if any are open.\nconst answer_like = /^(\\d+\\s*[.):-]?\\s*(yes|no|maybe)\\b|none[.!]*$)/i.test(message) ? 'numbered' : /^(yes|no)\\b/i.test(message) ? 'plain' : '';\nconst url = message.match(/https?:\\/\\/\\S+/)?.[0];\nconst type = approve ? 'approve' : tailor ? 'tailor_cv' : url ? 'new_posting_url' : message.length > 400 ? 'new_posting_text' : 'follow_up';\nreturn [{ json: { ...$json, type, url, answer_like } }];"
+        "jsCode": "const message = $json.chatInput.trim();\n// \"approve\" must be the whole message, so \"is this final?\" is never an approval.\nconst approve = /^(approve|approved|final|looks final)[.!]*$/i.test(message);\n// Also in quotes, because that is how the reply prints it.\nconst tailor = /^[\"“”'\\x60]*(please\\s+)?(tailor|adapt|customi[sz]e)\\s+((my|the)\\s+)?(cv|resume|résumé)(\\s+(please|now|for this (job|role|posting)))?[\"“”'\\x60.!]*$/i.test(message);\nconst url = message.match(/https?:\\/\\/\\S+/)?.[0];\nconst type = approve ? 'approve' : tailor ? 'tailor_cv' : url ? 'new_posting_url' : message.length > 400 ? 'new_posting_text' : 'follow_up';\nreturn [{ json: { ...$json, type, url } }];"
       }
     },
     {
@@ -1677,7 +1677,7 @@
         220
       ],
       "parameters": {
-        "jsCode": "// An answer to open CV questions wins over a link or a long text. A plain yes or no is clear only with one question.\nconst input = $('Demo Gate').first().json;\nconst cv = $json.cv ?? null;\nconst open = cv?.status === 'asking' ? cv.questions.length : 0;\nconst isAnswer = open > 0 && (input.answer_like === 'numbered' || (input.answer_like === 'plain' && open === 1));\nconst type = isAnswer && !input.type.startsWith('demo_') ? 'cv_answers' : input.type;\nreturn [{ json: { ...input, type, cv } }];"
+        "jsCode": "\n// An answer to open CV questions wins over a link or a long text.\nconst input = $('Demo Gate').first().json;\nconst cv = $json.cv ?? null;\nconst questions = cv?.status === 'asking' ? cv.questions : [];\nconst message = input.chatInput.trim();\n\nconst YES_NO = '(yes|yep|yeah|no|nope|maybe)\\\\b';\nconst NUMBER = '[(#]*\\\\d+[.)]*';\n// \"1 no\", \"1. Kafka: yes\", \"(1) yes\", \"1 and 2 no\".\nconst numbered = new RegExp('^[-*•\\\\s]*' + NUMBER + '(\\\\s*(,|&|and)\\\\s*' + NUMBER + ')*[\\\\s:–—-]*([^\\\\n:]{1,60}:\\\\s*)?' + YES_NO, 'i');\nconst none = /^none( of (them|these|those))?[.!]*$/i;\n// \"Kafka: yes\". No u flag: with it, an escaped \"#\" as in C# is an error.\nconst named = questions.map((q) => new RegExp('^[-*•\\\\s]*' + q.skill.replace(/[^\\p{L}\\p{N}\\s]/gu, '\\\\$&') + '[\\\\s:–—-]+' + YES_NO, 'i'));\n// A plain yes or no is clear only with one question. A long text needs a comma or the like after it: \"No two days are the same\" starts a posting.\nconst plain = input.type === 'follow_up' ? /^(yes|yep|yeah|no|nope)\\b/i : /^(yes|yep|yeah|no|nope)\\s*([,.:;!–—-]|$)/i;\n\nconst isAnswer = questions.length > 0 && !['approve', 'tailor_cv'].includes(input.type) && !input.type.startsWith('demo_')\n  && (none.test(message) || numbered.test(message) || named.some((r) => r.test(message)) || (questions.length === 1 && plain.test(message)));\nreturn [{ json: { ...input, type: isAnswer ? 'cv_answers' : input.type, cv } }];"
       }
     },
     {
@@ -1742,7 +1742,7 @@
         380
       ],
       "parameters": {
-        "jsCode": "// 42 reads the answers to the questions that are open in this chat.\nconst { brief, cv_master } = $json;\nconst { cv, chatInput } = $('Resolve Type').first().json;\nreturn [{ json: { posting: brief.posting, match: brief.match, cv: cv_master, questions: cv.questions, not_asked: cv.not_asked ?? [], not_askable: cv.not_askable ?? [], message: chatInput, session_id: $('Chat Trigger').first().json.sessionId } }];"
+        "jsCode": "// 42 reads the answers to the questions that are open in this chat. The cut is the same as for a pasted posting.\nconst { brief, cv_master } = $json;\nconst { cv, chatInput } = $('Resolve Type').first().json;\nreturn [{ json: { posting: brief.posting, match: brief.match, cv: cv_master, questions: cv.questions, not_asked: cv.not_asked ?? [], not_askable: cv.not_askable ?? [], still_open: cv.still_open ?? [], message: chatInput.slice(0, 12000), session_id: $('Chat Trigger').first().json.sessionId } }];"
       }
     },
     {
@@ -1779,7 +1779,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "// What to answer, and whether questions stay open. After an unclear answer or a failure, the user can answer again.\nconst r = $json;\nconst before = $('Resolve Type').first().json.cv;\nlet cv = { status: 'done', questions: [] };\nif (r.next === 'ask') cv = { status: 'asking', questions: r.questions, not_asked: r.not_asked, not_askable: r.not_askable };\nelse if (!r.reply || (!r.next && ['unclear', 'failed'].includes(r.status))) cv = before;\nreturn [{ json: { cv, output: r.reply || \"I couldn't make your CV this time, so there is no file. Please send your message again in a minute.\" } }];"
+        "jsCode": "// What to answer, and whether questions stay open. After an unclear answer or a failure, the user can answer again.\nconst r = $json;\nconst before = $('Resolve Type').first().json.cv;\nlet cv = { status: 'done', questions: [] };\nif (r.next === 'ask') cv = { status: 'asking', questions: r.questions, not_asked: r.not_asked, not_askable: r.not_askable, still_open: r.still_open };\nelse if (!r.reply || (!r.next && ['unclear', 'failed'].includes(r.status))) cv = before;\nreturn [{ json: { cv, output: r.reply || \"I couldn't make your CV this time, so there is no file. Please send your message again in a minute.\" } }];"
       }
     },
     {
