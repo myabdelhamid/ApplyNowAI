@@ -1,0 +1,49 @@
+% The same CV as data/profile.example/cv.md, written in LaTeX. Fictional persona.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\newcommand{\job}[3]{\textbf{#1} --- #2 \hfill #3}
+\begin{document}
+\begin{center}
+  {\LARGE\textbf{John Doe}} \\
+  Backend Engineer \\
+  Rotterdam, Netherlands $\cdot$ \href{mailto:john.doe@example.com}{john.doe@example.com} $\cdot$ github.com/example-john
+\end{center}
+
+\section*{Summary}
+Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies. Comfortable owning a feature from database design to deployment. Enjoys turning slow, manual processes into reliable software.
+
+\section*{Experience}
+\textbf{Backend Engineer} --- Cargoline B.V. (fictional), Rotterdam \hfill March 2023 -- present
+\begin{itemize}
+  \item Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.
+  \item Designed the PostgreSQL schema for the new pricing service and cut the slowest report query
+    from 40 seconds to 2 seconds with indexes and query rewrites.
+  \item Introduced Docker-based local environments and a \textbf{GitHub Actions} CI pipeline used by 3 teams.
+  \item Mentored 2 junior engineers through code reviews and pairing.
+\end{itemize}
+
+\textbf{Junior Software Engineer} --- Shopwise (fictional), Utrecht \hfill September 2021 -- February 2023
+\begin{itemize}
+  \item Developed order-processing features in Python and Django for an online retail platform.
+  \item Wrote data migration scripts in SQL and moved 5 years of order history to a new schema without downtime.
+  \item Added automated tests that raised backend coverage from 45\% to 80\%.
+\end{itemize}
+
+\section*{Education}
+BSc Computer Science --- Eastbridge University (fictional), 2017--2021 \\
+Thesis: route optimisation for urban parcel delivery.
+
+\section*{Certifications}
+AWS Certified Cloud Practitioner --- Amazon Web Services, 2024
+
+\section*{Skills}
+\textbf{Languages:} Python (5 years), SQL, JavaScript (basic) \\
+\textbf{Frameworks:} FastAPI, Django \\
+\textbf{Data:} PostgreSQL, Redis \\
+\textbf{Tools:} Docker, Git, GitHub Actions, Linux \\
+\textbf{Cloud:} AWS basics (EC2, S3, RDS) \\
+\textbf{Practices:} REST API design, automated testing, code review
+
+\section*{Languages}
+English (fluent), Dutch (native), German (B2)
+\end{document}

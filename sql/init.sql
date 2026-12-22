@@ -18,3 +18,22 @@ CREATE TABLE IF NOT EXISTS demo_messages (
   session_id text NOT NULL,
   at         timestamptz NOT NULL DEFAULT now()
 );
+
+-- The stored CV as structured data. One row, replaced by 00 Ingest Profile.
+CREATE TABLE IF NOT EXISTS cv_master (
+  id         int PRIMARY KEY,
+  content    jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Open CV questions of a chat: {"status": "asking" | "done", "questions": [...]}.
+ALTER TABLE app_sessions ADD COLUMN IF NOT EXISTS cv jsonb;
+
+-- Finished CVs, deleted after 24 hours.
+CREATE TABLE IF NOT EXISTS cv_files (
+  id         uuid PRIMARY KEY,
+  session_id text,
+  pdf        bytea NOT NULL,
+  tex        text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);

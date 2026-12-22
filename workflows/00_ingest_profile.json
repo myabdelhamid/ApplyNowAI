@@ -64,7 +64,7 @@
       "executeOnce": true,
       "parameters": {
         "operation": "read",
-        "fileSelector": "/data/profile/**/*.md",
+        "fileSelector": "/data/profile/**/*.{md,tex}",
         "options": {}
       }
     },
@@ -78,7 +78,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "// doc_type comes from the file's place in data/profile.\nreturn $input.all().map((item) => {\n  const file = item.binary.data;\n  const where = `${file.directory ?? ''}/${file.fileName}`;\n  const doc_type = where.includes('past_letters') ? 'past_letter' : /projects/i.test(file.fileName) ? 'project' : 'cv';\n  return { json: { doc_type, title: file.fileName.replace(/\\.md$/, '') }, binary: item.binary };\n});"
+        "jsCode": "// doc_type comes from the file's place in data/profile. When both cv.md and cv.tex exist, only cv.tex is used.\nconst files = $input.all();\nconst isLetter = (file) => String(file.directory ?? '').includes('past_letters') || file.fileName.includes('past_letters');\nconst hasTex = files.some((item) => item.binary.data.fileName === 'cv.tex');\nreturn files.filter((item) => !(hasTex && item.binary.data.fileName === 'cv.md')).map((item) => {\n  const file = item.binary.data;\n  const doc_type = isLetter(file) ? 'past_letter' : /projects/i.test(file.fileName) ? 'project' : 'cv';\n  return { json: { doc_type, title: file.fileName.replace(/\\.(md|tex)$/, ''), file: file.fileName }, binary: item.binary };\n});"
       }
     },
     {
@@ -87,7 +87,7 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1.1,
       "position": [
-        960,
+        900,
         100
       ],
       "parameters": {
@@ -300,6 +300,69 @@
           "name": "ApplyPilot Vertex"
         }
       }
+    },
+    {
+      "id": "plain",
+      "name": "Plain Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// LaTeX to plain text. The same function is in 00 Ingest Profile and 40 CV Reader.\nfunction plainText(source) {\n  if (!/\\\\documentclass|\\\\begin\\{/.test(source)) return source;\n  const MARKS = { '\"': '\\u0308', \"'\": '\\u0301', '`': '\\u0300', '^': '\\u0302', '~': '\\u0303' };\n  return source\n    .replace(/(?<!\\\\)%.*$/gm, '')\n    .replace(/\\\\(documentclass|usepackage|newcommand|renewcommand|setlength|definecolor|hypersetup|pagestyle|geometry)\\b.*$/gm, '')\n    .replace(/\\\\(begin|end)\\{[^}]*\\}(\\[[^\\]]*\\])?/g, '\\n')\n    .replace(/\\\\([\"'`^~])\\{?([A-Za-z])\\}?/g, (_, mark, letter) => (letter + MARKS[mark]).normalize('NFC'))\n    .replace(/\\\\ss\\b(\\{\\})?/g, 'ß')\n    .replace(/\\\\(section|subsection)\\*?\\{([^}]*)\\}/g, '\\n## $2\\n')\n    .replace(/\\\\item\\b(\\[[^\\]]*\\])?/g, '\\n- ')\n    .replace(/\\$?\\\\(cdot|textbullet)\\b\\$?/g, '·')\n    .replace(/\\\\\\\\(\\[[^\\]]*\\])?/g, '\\n')\n    .replace(/\\\\([&%$#_{}])/g, (_, c) => ({ '{': '\\u0001', '}': '\\u0002' })[c] ?? c)\n    .replace(/\\\\[A-Za-z]+\\*?(\\[[^\\]]*\\])?/g, ' ')\n    .replace(/[{}]/g, ' ')\n    .replace(/\\u0001/g, '{').replace(/\\u0002/g, '}')\n    .replace(/---/g, '—').replace(/--/g, '–').replace(/~/g, ' ')\n    .replace(/``/g, '“').replace(/''/g, '”')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\n\\s*\\n+/g, '\\n\\n')\n    .trim();\n}\n\nreturn $input.all().map((item) => ({ json: { ...item.json, data: plainText(String(item.json.data ?? '')) } }));"
+      }
+    },
+    {
+      "id": "cv-input",
+      "name": "CV Reader Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        840
+      ],
+      "parameters": {
+        "jsCode": "// The CV and projects as text, for the structured copy that Tailor my CV uses.\nconst files = $input.all().map((item) => item.json);\nconst text = (type) => files.filter((f) => f.doc_type === type).map((f) => f.data).join('\\n\\n');\nreturn [{ json: { cv_text: text('cv'), projects_text: text('project') } }];"
+      }
+    },
+    {
+      "id": "read-cv",
+      "name": "Read CV into Fields",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        840
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "apCvReader000000"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "report",
+      "name": "Ingest Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        840
+      ],
+      "parameters": {
+        "jsCode": "// What to look at after a run. If the CV couldn't be read, the last good copy stays stored.\nconst cvFile = $('Tag Documents').all().map((item) => item.json).find((f) => f.doc_type === 'cv')?.file ?? '';\nconst ok = $json.ok === true;\nreturn [{ json: {\n  cv_file: cvFile,\n  tailored_cv_ready: ok,\n  problems: $json.problems ?? ['The CV could not be read. Run this workflow again.'],\n} }];"
+      }
     }
   ],
   "connections": {
@@ -362,7 +425,7 @@
       "main": [
         [
           {
-            "node": "Past Letter?",
+            "node": "Plain Text",
             "type": "main",
             "index": 0
           }
@@ -442,6 +505,44 @@
           {
             "node": "Store CV Chunks",
             "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plain Text": {
+      "main": [
+        [
+          {
+            "node": "Past Letter?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "CV Reader Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV Reader Input": {
+      "main": [
+        [
+          {
+            "node": "Read CV into Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CV into Fields": {
+      "main": [
+        [
+          {
+            "node": "Ingest Result",
+            "type": "main",
             "index": 0
           }
         ]
