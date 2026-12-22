@@ -142,6 +142,47 @@ test("a keyword shares its requirement's question", () => {
   assert.deepEqual([r.questions[0].priority, r.questions[0].requirements], ['required', ['Knows Kafka']]);
 });
 
+// The model sometimes puts a keyword on a question that never names it, so no yes could add it to the CV.
+const digital = (ids) => check({ ids, text: 'Loves digital metrics', kind: 'quality', question: 'Do you love digital metrics?' });
+
+test('a keyword that its question does not name gets its own question', () => {
+  const r = ask({ required: ['Loves digital metrics'], keywords: ['Performance Marketing'] }, [digital([1, 2])]);
+  assert.deepEqual(r.questions.map((q) => [q.question, q.requirements, q.names]), [
+    ['Do you love digital metrics?', ['Loves digital metrics'], []],
+    ['Have you worked with Performance Marketing?', [], ['Performance Marketing']],
+  ]);
+});
+
+test('several such keywords share one question, and only the named ones count', () => {
+  const r = ask({ required: ['Loves digital metrics', 'Knows shops'], keywords: ['Performance Marketing', 'Webshop'] }, [digital([1, 3]), check({ ids: [2, 4], text: 'Knows shops', kind: 'experience', question: 'Do you know shops?' })]);
+  assert.equal(r.questions.length, 3);
+  assert.equal(r.questions[2].question, 'Have you worked with any of these: Performance Marketing, Webshop? Which ones?');
+  assert.deepEqual(r.questions[2].names, ['Performance Marketing', 'Webshop']);
+  assert.equal(r.questions[2].match, 'each');
+});
+
+test('a keyword that the question, the names or another name has is not asked twice', () => {
+  const count = (keyword, over) => ask({ required: ['Runs Kafka and Machine Learning'], keywords: [keyword] }, [check({ ids: [1, 2], text: 'Runs Kafka and Machine Learning', ...over })]).questions.length;
+  assert.equal(count('Kafka', { kind: 'experience', question: 'Do you run Kafka?' }), 1);
+  assert.equal(count('Kafka', { names: named('Kafka') }), 1);
+  assert.equal(count('ML', { names: [{ name: 'Machine Learning', also_called: ['ML'] }] }), 1);
+  assert.equal(count('Pulsar', { names: named('Kafka') }), 2);
+});
+
+test('a keyword with its own check, a proven one and a skipped one stay as they are', () => {
+  const requirement = { required: ['Loves digital metrics'] };
+  assert.equal(ask({ ...requirement, keywords: ['Datenvalidierung'] }, [digital([1]), check({ ids: [2], text: 'Datenvalidierung', question: 'Do you know data validation?' })]).questions.length, 2);
+  assert.equal(ask({ ...requirement, keywords: ['Caching'] }, [digital([1, 2]), proven(2, 'Caching')]).questions.length, 1);
+  assert.equal(ask({ ...requirement, keywords: ['Remote'] }, [digital([1, 2]), check({ ids: [2], text: 'Remote', kind: 'skip', question: '' })]).questions.length, 1);
+});
+
+test('above 10, a moved keyword joins the shared question', () => {
+  const required = Array.from({ length: 9 }, (_, i) => 'Trait ' + 'abcdefghi'[i]);
+  const r = ask({ required, keywords: ['Webshop', 'Kafka'] }, [...required.map((text, i) => check({ ids: i ? [i + 1] : [1, 10], text, kind: 'quality', question: `Do you have ${text}?` })), asks(11, 'Kafka')]);
+  assert.equal(r.questions.length, 10);
+  assert.deepEqual([...r.questions[9].names].sort(), ['Kafka', 'Webshop']);
+});
+
 test('a keyword in the CV is never sent, one under another name is named', () => {
   const r = ask({ keywords: ['Python', 'redis', 'Postgres'] }, [proven(1, 'Postgres')]);
   assert.deepEqual(r.items.map((i) => i.text), ['Postgres']);
