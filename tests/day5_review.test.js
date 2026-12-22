@@ -39,9 +39,14 @@ test('writer follows the contract', async () => {
   assert.doesNotMatch(cleanDraft.cover_letter, /kubernetes/i, 'the letter should not mention the Kubernetes gap');
 });
 
-test('clean draft passes', async () => {
-  cleanDraft ??= await write(clean);
-  const r = await review(cleanDraft);
+// One draft can contain an invented detail. The app's promise is that review and at most 2 rewrites remove it.
+test('a written draft ends without invented claims', async () => {
+  let draft = cleanDraft ?? await write(clean);
+  let r = await review(draft);
+  for (let revision = 1; revision <= 2 && r.fabricated_claims.length; revision++) {
+    draft = await write(clean, { iteration: revision, previous_draft: draft, revision_instructions: r.revision_instructions });
+    r = await review(draft);
+  }
   assert.deepEqual(r.fabricated_claims, [], JSON.stringify(r));
 });
 
@@ -104,6 +109,21 @@ test('pass cannot be overridden', async () => {
   assert.deepEqual(r.fabricated_claims, [], JSON.stringify(r));
   assert.ok(r.scores.length < 4, `a 20-word letter scored length ${r.scores.length}`);
   assert.equal(r.pass, false);
+});
+
+test('a letter of 150 to 180 words has the right length', async () => {
+  const letter = [
+    'Dear Northwind Logistics team,',
+    'At Cargoline I designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites. Your role asks for strong SQL skills and for someone to optimise slow queries, so this is experience I could use from the first week.',
+    'I also built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day. That is close to what you describe for your dispatch platform, where the backend team builds and maintains REST APIs. In total I bring five years of Python.',
+    'Northwind Logistics builds route-planning software for regional delivery fleets. After working on shipment tracking, I would like to help with the step before it: planning the routes themselves.',
+    'I would welcome the chance to talk about how I can help your platform team in Rotterdam, and which of your services you would want me to start with.',
+    'Kind regards,\nJohn Doe',
+  ].join('\n\n');
+  assert.ok(words(letter) >= 150 && words(letter) < 180, `the test letter has ${words(letter)} words`);
+  const r = await review(draftWith('', { letter }));
+  assert.equal(r.scores.length, 5, JSON.stringify(r));
+  assert.ok(!mentions(r.issues, /\bwords?\b|too short|length/i), JSON.stringify(r));
 });
 
 // clean.json plus a Docker and CI match, as in the CV.
