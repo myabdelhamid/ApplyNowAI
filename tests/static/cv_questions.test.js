@@ -55,6 +55,42 @@ test('the company, the job title and the location are not skills', () => {
   assert.deepEqual([r.questions, r.not_askable, r.next], [[], [], 'tailor']);
 });
 
+test('a skill in the job title is still asked about, the title itself is not', () => {
+  const r = questions(plus((x) => { x.posting.role_title = 'Senior Salesforce Developer'; x.posting.keywords.push('Salesforce', 'Salesforce Developer'); }));
+  assert.deepEqual(r.questions.map((q) => q.skill), ['Salesforce']);
+});
+
+// The skills asked about when the posting has this job title and these extra keywords.
+const askedFor = (role_title, keywords, change = () => {}) => questions(plus((x) => { x.posting.role_title = role_title; x.posting.keywords.push(...keywords); change(x); })).questions.map((q) => q.skill);
+
+test('skills in many kinds of job titles are asked about, the titles are not', () => {
+  for (const [title, skill, name] of [
+    ['C# Developer', 'C#', 'C# Developer'],
+    ['Go Engineer (m/f/d)', 'Go', 'Go Engineer'],
+    ['Power BI Analyst', 'Power BI', 'Power BI Analyst'],
+    ['Senior Machine Learning Engineer', 'Machine Learning', 'Machine Learning Engineer'],
+    ['SAP Consultant', 'SAP', 'Consultant'],
+    ['Kubernetes Administrator', 'Kubernetes', 'Kubernetes Administrator'],
+    ['Java Softwareentwicklerin (m/w/d)', 'Java', 'Softwareentwicklerin'],
+  ]) assert.deepEqual(askedFor(title, [skill, name]), [skill], title);
+});
+
+test('the whole job title is never a skill, even when it ends in one', () => {
+  for (const title of ['Backend Engineer (Kafka)', 'Engineering Manager, Payments', 'Nurse']) assert.deepEqual(askedFor(title, [title]), [], title);
+});
+
+test('a skill from the job title that is in the CV is not asked about', () => {
+  assert.deepEqual(askedFor('Python Developer', ['Python', 'Python Developer']), []);
+});
+
+test('a skill in both the job title and the requirements is asked about once', () => {
+  assert.deepEqual(askedFor('Kafka Engineer', ['Kafka'], (x) => { x.posting.must_have.push('Kafka'); x.match.gaps.push('Kafka'); }), ['Kafka']);
+});
+
+test('the company and the city are still skipped next to a skill in the title', () => {
+  assert.deepEqual(askedFor('Salesforce Developer', ['Northwind Logistics', 'Rotterdam', 'Salesforce']), ['Salesforce']);
+});
+
 test('a short name is not found inside a sentence', () => {
   const base = plus((x) => x.posting.keywords.push('Go'));
   const input = { ...base, posting: { ...base.posting } };
