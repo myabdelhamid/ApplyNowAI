@@ -94,3 +94,11 @@ test('user-facing text says ApplyNow AI', () => {
     }
   }
 });
+
+test('the Writer and the Reviewer use the same letter length', () => {
+  for (const [f, name] of [['workflows/20_writer.json', 'Write Draft'], ['workflows/21_reviewer.json', 'Check Claims']]) {
+    const prompt = parsed[f].nodes.find((n) => n.name === name).parameters.messages.messageValues[0].message;
+    assert.match(prompt, /150 to 350 words/, f);
+    assert.doesNotMatch(prompt, /\b(180|200)\b/, f);
+  }
+});
