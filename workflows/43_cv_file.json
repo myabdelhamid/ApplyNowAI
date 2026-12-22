@@ -1,0 +1,302 @@
+{
+  "id": "apCvFile00000000",
+  "name": "43 CV File",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note n1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        100
+      ],
+      "parameters": {
+        "content": "## Download link for a finished CV\nThe link holds a random ID. A file works for 24 hours, and a wrong or old link gives \"not found\".",
+        "width": 1500,
+        "height": 520,
+        "color": 7
+      }
+    },
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "applypilot-cv",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "applypilot-cv",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "check",
+      "name": "Check Link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const { id, type = 'pdf' } = $json.query ?? {};\nconst ok = typeof id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) && ['pdf', 'tex'].includes(type);\nreturn [{ json: ok ? { ok, id, type } : { ok } }];"
+      }
+    },
+    {
+      "id": "ok",
+      "name": "Valid Link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ok",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "load",
+      "name": "Load File",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        220
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "name": "ApplyPilot Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT encode(pdf, 'base64') AS pdf, tex, (SELECT content->>'name' FROM cv_master WHERE id = 1) AS name\nFROM cv_files WHERE id = $1::uuid AND created_at > now() - interval '24 hours';",
+        "options": {
+          "queryReplacement": "={{ [$json.id] }}"
+        }
+      }
+    },
+    {
+      "id": "found",
+      "name": "Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "found",
+              "leftValue": "={{ !!$json.pdf }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "file",
+      "name": "File Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const { type } = $('Check Link').first().json;\n// Letters and underscores only, so nothing in a name can change the response headers.\nconst name = String($json.name ?? '').normalize('NFD').replace(/\\p{M}/gu, '').replace(/[^A-Za-z]+/g, '_').replace(/^_|_$/g, '');\nconst file_name = (name ? name + '_' : '') + 'CV.' + type;\nconst mimeType = type === 'pdf' ? 'application/pdf' : 'application/x-tex';\nconst data = type === 'pdf' ? $json.pdf : Buffer.from($json.tex, 'utf8').toString('base64');\nreturn [{ json: { file_name }, binary: { data: { data: data.replace(/\\s/g, ''), mimeType, fileName: file_name } } }];"
+      }
+    },
+    {
+      "id": "send",
+      "name": "Send File",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1260,
+        140
+      ],
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Disposition",
+                "value": "=attachment; filename=\"{{ $json.file_name }}\""
+              },
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "missing",
+      "name": "Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1060,
+        420
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "This CV is not here. Links work for 24 hours. Go back to the chat and send \"Tailor my CV\" to make a new one.",
+        "options": {
+          "responseCode": 404,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Link": {
+      "main": [
+        [
+          {
+            "node": "Valid Link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Link?": {
+      "main": [
+        [
+          {
+            "node": "Load File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load File": {
+      "main": [
+        [
+          {
+            "node": "Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found?": {
+      "main": [
+        [
+          {
+            "node": "File Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Reply": {
+      "main": [
+        [
+          {
+            "node": "Send File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
