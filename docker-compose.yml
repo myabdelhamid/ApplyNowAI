@@ -14,6 +14,11 @@ services:
       interval: 2s
       retries: 30
 
+  # Turns CV data into a one-page PDF. Only n8n can reach it: no port is published.
+  cv-renderer:
+    build: ./cv-renderer
+    restart: unless-stopped
+
   n8n:
     image: n8nio/n8n:2.46.6
     restart: unless-stopped
