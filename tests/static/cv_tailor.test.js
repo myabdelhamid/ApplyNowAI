@@ -315,3 +315,194 @@ test('accents and invisible characters from a Mac do not fail the PDF check (C45
   const text = goodText.replace(john.experience[0].bullets[0].text, 'Built the café service.');
   assert.equal(run('Check PDF', { ...made, text }, { 'Check Content': { render: cv } }, { $runIndex: 0 }).status, 'done');
 });
+
+// Skills: the job's own skills stay, and the rest goes above 15, lowest score first.
+const many = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${String.fromCharCode(65 + i)}`);
+// wanted skills are in the posting, others aren't. The others score 1, 2, 3 and so on.
+function withSkills(wanted, others, { edit = () => {}, over = {}, said, scored = true } = {}) {
+  const cv = structuredClone(fixture('john_master'));
+  cv.skills = [{ group: 'Main', items: wanted }, { group: 'Tools', items: others }];
+  const data = input({ cv, posting: { ...posting, must_have: [], nice_to_have: [], keywords: wanted.slice(1).concat(wanted.length ? [wanted[0]] : []) }, ...over });
+  return check(data, (c) => {
+    if (scored) c.skill_scores = [...wanted.map((skill) => ({ skill, relevance: 0 })), ...others.map((skill, i) => ({ skill, relevance: i + 1 }))];
+    edit(c);
+  }, { said });
+}
+
+test('up to 15 skills, nothing is removed', () => {
+  const r = withSkills(many('Want', 5), many('Other', 10));
+  assert.equal(skillsOf(r).length, 15);
+  assert.deepEqual(r.skills_left_out, []);
+});
+
+test('above 15, the lowest scores go, and never a skill the job asks for', () => {
+  const others = many('Other', 20);
+  const r = withSkills(many('Want', 12), others);
+  assert.deepEqual(skillsOf(r), [...many('Want', 12), ...others.slice(-3)]);
+  // Highest score first, for the reply.
+  assert.deepEqual(r.skills_left_out, others.slice(0, 17).reverse());
+});
+
+test('a job that asks for 20 of 40 skills keeps those 20', () => {
+  const r = withSkills(many('Want', 20), many('Other', 20));
+  assert.deepEqual(skillsOf(r), many('Want', 20));
+  assert.equal(r.skills_left_out.length, 20);
+});
+
+test('a skill counts as asked for with its note, or inside a requirement', () => {
+  const r = withSkills([], ['Docker (3 years)', 'AWS basics (EC2, S3)', ...many('Other', 20)], { over: { posting: { ...posting, must_have: ['Good knowledge of Docker'], nice_to_have: [], keywords: ['AWS'] } } });
+  for (const s of ['Docker (3 years)', 'AWS basics (EC2, S3)']) assert.ok(skillsOf(r).includes(s), s);
+  assert.equal(skillsOf(r).length, 15);
+});
+
+test('a skill used in a bullet stays, and so does a new yes', () => {
+  const r = withSkills(many('Want', 20), ['Docker', ...many('Other', 5)], { said: [[2, 'yes']], over: { message: '2 yes' } });
+  assert.deepEqual([...skillsOf(r)].sort(), [...many('Want', 20), 'Docker', 'Kafka'].sort());
+});
+
+test('without scores, only the number of skills is limited', () => {
+  const r = withSkills([], many('Other', 20), { scored: false });
+  assert.equal(skillsOf(r).length, 15);
+  assert.deepEqual(r.render.spare_skills, []);
+});
+
+test('skills under 20 may go to save the page, lowest first, but not the ones that must stay', () => {
+  const r = withSkills(many('Want', 3), ['Docker', 'Low', 'Lower', 'High'], { edit: (c) => {
+    c.skill_scores = [['Docker', 0], ['Low', 15], ['Lower', 5], ['High', 20]].map(([skill, relevance]) => ({ skill, relevance }));
+  } });
+  assert.deepEqual(r.render.spare_skills, ['Lower', 'Low']);
+  assert.equal(skillsOf(r).length, 7);
+});
+
+test('the reply names at most 5 left-out skills, the highest scores first (C46)', () => {
+  const others = many('Other', 20);
+  const data = input({ message: 'none' });
+  const reply = (checked, pdf = {}) => run('Finish', {}, { 'When Executed by Another Workflow': data, 'Check Answers': answers(data), 'Check Content': checked, 'Check PDF': { ...made, status: 'done', tries: 1, ...pdf }, 'Store CV': { id: 'x' } }, { $env: {} }).reply;
+  assert.match(reply(withSkills(many('Want', 12), others)), /- 17 skills this job doesn't ask for, such as OtherQ, OtherP, OtherO, OtherN, OtherM\n/);
+  const few = withSkills(many('Want', 3), many('Other', 3));
+  assert.match(reply(few, { dropped_skills: ['OtherA'] }), /- 1 skill this job doesn't ask for: OtherA\n/);
+  assert.doesNotMatch(reply(few), /doesn't ask for/);
+});
+
+// Questions as 41 writes them: whole sentences, with a kind, and the names a yes may add.
+const q = (n, kind, names, match, question, requirement) => ({ n, kind, names, match, question, skill: names.join(', ') || requirement, requirement, requirements: [requirement], priority: 'required' });
+const BROKER = q(1, 'skill', ['Kafka', 'RabbitMQ'], 'one', 'Have you worked with Kafka, RabbitMQ or a similar message broker? Which one?', 'Kafka, RabbitMQ or a similar message broker');
+const CURIOUS = q(1, 'quality', [], 'all', 'Are you curious and do you learn quickly?', 'You are curious and you learn quickly');
+// said: [n, answer, description, skills]. edit changes the model's CV.
+function answered(questions, message, said, edit = () => {}, over = {}) {
+  const data = input({ questions, message, match: { ...match, matched: [], gaps: questions.flatMap((x) => x.requirements) }, ...over });
+  const read = run('Check Answers', { output: { answers: said.map(([n, answer, description = '', skills = []]) => ({ n, answer, description, skills })) } }, { 'When Executed by Another Workflow': data });
+  const nodes = { 'When Executed by Another Workflow': data, 'Check Answers': read };
+  const c = content(data, edit);
+  const first = run('Check Content', { content: c, verdicts: null }, nodes);
+  const checked = run('Check Content', { content: c, verdicts: verdictsFor(first) }, nodes);
+  const end = run('Finish', {}, { ...nodes, 'Check Content': checked, 'Check PDF': { ...made, status: 'done', tries: 1 }, 'Store CV': { id: 'x' } }, { $env: {} });
+  return { read, checked, end, skills: skillsOf(checked) };
+}
+
+test('a yes to a trait never becomes a skill, and is not called a gap', () => {
+  const r = answered([CURIOUS], '1 yes', [[1, 'yes']], (c) => c.skills[0].items.push('curious', 'learn quickly'));
+  assert.deepEqual([...r.skills].sort(), fixture('john_master').skills.flatMap((s) => s.items).sort());
+  assert.deepEqual(r.end.coverage_after, 0);
+  assert.match(r.end.reply, /\*\*You said yes, but your CV doesn't show it\*\*\n- You are curious and you learn quickly/);
+  assert.doesNotMatch(r.end.reply, /Gaps that remain|Added to Skills/);
+});
+
+test('a trait with an example from a job gets a bullet, and then counts', () => {
+  const d = 'learned Go in two weeks at Cargoline to fix the label printer';
+  const r = answered([CURIOUS], `1 yes: ${d}`, [[1, 'yes', d]], (c) => c.experience[0].bullets.push({ text: 'Learned Go in two weeks to fix the label printer.', relevance: 80, sources: ['answer:1'], why: '' }));
+  assert.match(texts(r.checked), /Learned Go in two weeks/);
+  assert.deepEqual([r.end.gaps, r.end.coverage_after], [[], 100]);
+});
+
+test('a plain yes to a choice adds nothing, because the applicant did not say which one', () => {
+  const r = answered([BROKER], '1 yes', [[1, 'yes', '', ['Kafka']]]);
+  assert.doesNotMatch(r.skills.join(), /Kafka|RabbitMQ/);
+  assert.match(r.end.reply, /Kafka, RabbitMQ or a similar message broker: you didn't say which one/);
+  assert.equal(r.end.coverage_after, 0);
+});
+
+test('from a choice, only what the applicant names is added, also when it is a similar tool', () => {
+  const one = answered([BROKER], '1 yes: rabbitmq, but not Kafka', [[1, 'yes', 'rabbitmq, but not Kafka', ['rabbitmq']]]);
+  assert.ok(one.skills.includes('RabbitMQ') && !one.skills.includes('Kafka'));
+  assert.deepEqual([one.end.gaps, one.end.coverage_after], [[], 100]);
+  const similar = answered([BROKER], '1 yes: NATS', [[1, 'yes', 'NATS', ['NATS', 'Redis']]]);
+  assert.ok(similar.skills.includes('NATS') && !/Kafka|RabbitMQ/.test(similar.skills.join()));
+  const both = answered([BROKER], '1 yes, both', [[1, 'yes', 'both', ['Kafka', 'RabbitMQ']]]);
+  assert.ok(both.skills.includes('Kafka') && both.skills.includes('RabbitMQ'));
+});
+
+test('a name that was not chosen can not reach the CV (C8)', () => {
+  const r = answered([BROKER], '1 yes: RabbitMQ', [[1, 'yes', 'RabbitMQ', ['RabbitMQ']]], (c) => { c.skills[0].items.push('Kafka'); c.experience[0].bullets[0].text = 'Built 12 REST APIs in Python (FastAPI) with Kafka.'; });
+  assert.doesNotMatch(texts(r.checked) + r.skills, /Kafka/);
+});
+
+test('a plain yes to a requirement that needs all its skills adds them all', () => {
+  const both = q(1, 'skill', ['Helm', 'Istio'], 'all', 'Have you worked with Helm and Istio?', 'Helm and Istio');
+  const r = answered([both], '1 yes', [[1, 'yes']]);
+  assert.ok(r.skills.includes('Helm') && r.skills.includes('Istio'));
+  assert.equal(r.end.coverage_after, 100);
+  const part = answered([both], '1 yes: only Helm', [[1, 'yes', 'only Helm', ['Helm']]]);
+  assert.ok(part.skills.includes('Helm') && !part.skills.includes('Istio'));
+  assert.deepEqual(part.end.gaps, ['Helm and Istio']);
+});
+
+test('in the shared question, every tool that was not named stays a gap', () => {
+  const shared = { ...q(1, 'skill', ['Grafana', 'Loki', 'Prefect'], 'each', 'Have you worked with any of these: Grafana, Loki, Prefect? Which ones?', ''), requirements: [] };
+  const r = answered([shared], '1 yes: Grafana', [[1, 'yes', 'Grafana', ['Grafana']]]);
+  assert.ok(r.skills.includes('Grafana'));
+  assert.deepEqual(r.end.gaps, ['Loki', 'Prefect']);
+});
+
+test('willingness, interest and circumstances never change the CV', () => {
+  for (const kind of ['willingness', 'interest', 'circumstance', 'language']) {
+    const r = answered([q(1, kind, ['Scala'], 'all', 'Are you willing to learn Scala?', 'Willing to learn Scala')], '1 yes', [[1, 'yes', '', ['Scala']]], (c) => c.skills[0].items.push('Scala'));
+    assert.doesNotMatch(r.skills.join(), /Scala/, kind);
+    assert.match(r.end.reply, /You said yes, but your CV doesn't show it/, kind);
+  }
+});
+
+test('a certificate goes under Certifications, but willingness to get it does not', () => {
+  const plain = q(1, 'certificate', ['CKA'], 'all', 'Do you have the CKA certificate?', 'CKA certificate');
+  const r = answered([plain], '1 yes', [[1, 'yes']]);
+  assert.ok(r.checked.render.certifications.some((c) => /CKA/.test(c)));
+  assert.doesNotMatch(r.skills.join(), /CKA/);
+  assert.equal(r.end.coverage_after, 100);
+  const or = { ...plain, match: 'one', question: 'Do you have the CKA certificate, or would you get it?' };
+  for (const d of ['', 'I would get it', 'I plan to have the CKA next year']) {
+    const w = answered([or], `1 yes: ${d}`, [[1, 'yes', d, ['CKA']]]);
+    assert.doesNotMatch(w.checked.render.certifications.join(), /CKA/, d);
+  }
+  assert.match(answered([or], '1 yes: I passed the CKA in 2023', [[1, 'yes', 'I passed the CKA in 2023', ['CKA']]]).checked.render.certifications.join(), /CKA/);
+});
+
+test('an unclear answer repeats the whole question', () => {
+  const r = answered([CURIOUS], '1 maybe', [[1, 'unclear']]);
+  assert.match(r.read.reply, /1\. Are you curious and do you learn quickly\?/);
+});
+
+test('"two or more of" needs two names, and a wish to learn a tool is not the tool', () => {
+  const two = { ...q(1, 'skill', ['Helm', 'Istio', 'Argo CD'], 'one', 'Have you worked with two or more of Helm, Istio and Argo CD? Which ones?', 'Two or more of: Helm, Istio, Argo CD'), need: 2 };
+  assert.deepEqual(answered([two], '1 yes: Helm', [[1, 'yes', 'Helm', ['Helm']]]).end.gaps, ['Two or more of: Helm, Istio, Argo CD']);
+  assert.deepEqual(answered([two], '1 yes: Helm, Istio', [[1, 'yes', 'Helm, Istio', ['Helm', 'Istio']]]).end.gaps, []);
+  const go = q(1, 'skill', ['Go'], 'one', 'Have you worked with Go, or are you willing to pick it up? Which one?', 'Go, or the willingness to pick it up');
+  assert.doesNotMatch(answered([go], '1 yes: I am willing to pick up Go', [[1, 'yes', 'I am willing to pick up Go', ['Go']]]).skills.join(), /Go\b/);
+  assert.ok(answered([go], '1 yes: used Go for two years', [[1, 'yes', 'used Go for two years', ['Go']]]).skills.includes('Go'));
+});
+
+test('an employer is never read as a similar tool', () => {
+  const data = input({ questions: [BROKER], message: '1 yes: at Cargoline' });
+  const r = run('Check Answers', { output: { answers: [{ n: 1, answer: 'yes', description: 'at Cargoline', skills: [], other: ['Cargoline'] }] } }, { 'When Executed by Another Workflow': data });
+  assert.deepEqual(r.answers[0].names, []);
+});
+
+test('a gap that the CV proves, or whose missing parts got a yes, is no longer a gap (C13)', () => {
+  const linux = 'At home on Linux and runs servers';
+  const both = 'Kafka and curiosity';
+  assert.deepEqual(finish(['Experience with Kafka', linux], { checked: [{ requirement: linux, missing: [] }] }).gaps, []);
+  const ask = (text) => [{ n: 1, skill: 'Kafka', names: ['Kafka'], kind: 'skill', match: 'all', requirement: text, requirements: [text], priority: 'required' }];
+  const done = finish([both], { questions: ask('Kafka'), checked: [{ requirement: both, missing: ['Kafka'] }] });
+  assert.deepEqual([done.gaps, done.coverage_after], [[], 100]);
+  const half = finish([both], { questions: ask('Kafka'), checked: [{ requirement: both, missing: ['Kafka', 'Curiosity'] }], not_asked: ['Curiosity'] });
+  assert.deepEqual([half.gaps, half.coverage_after], [['Curiosity'], 0]);
+});

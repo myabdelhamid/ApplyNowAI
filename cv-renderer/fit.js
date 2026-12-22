@@ -16,33 +16,39 @@ function dropOrder(input) {
   }
 }
 
-function without(cv, ids) {
+function without(cv, ids, skills) {
   const copy = structuredClone(cv);
+  for (const group of copy.skills) group.items = group.items.filter((item) => !skills.includes(item));
   for (const part of parts(copy)) part.bullets = part.bullets.filter((b) => !ids.includes(b.id));
   return copy;
 }
 
-// Tries levels 1 to 4, then stays at 4 and drops as few bullets as possible (C42 to C44).
+// Tries levels 1 to 4, then stays at 4 and drops as little as possible: spare skills first, then bullets (C42 to C44).
 // The number to drop is found by halving, so a very long CV still needs few compiles.
 async function fitOnePage(cv, compile) {
-  const attempt = async (level, dropped) => {
-    const tex = toTex(without(cv, dropped), level);
+  const spare = cv.spare_skills ?? [];
+  // count: how many entries of [...spare skills, ...bullets] go.
+  const attempt = async (level, count, order = []) => {
+    const dropped_skills = spare.slice(0, count);
+    const dropped = order.slice(0, Math.max(0, count - spare.length));
+    const tex = toTex(without(cv, dropped, dropped_skills), level);
     const { pdf, pages } = await compile(tex);
-    return { fits: pages === 1, level, dropped, tex, pdf };
+    return { fits: pages === 1, level, dropped, dropped_skills, tex, pdf };
   };
   let result;
   for (const level of [1, 2, 3, 4]) {
-    result = await attempt(level, []);
+    result = await attempt(level, 0);
     if (result.fits) return result;
   }
   const order = dropOrder(cv);
-  if (order.length) result = await attempt(4, order);
+  let enough = spare.length + order.length;
+  if (enough) result = await attempt(4, enough, order);
   if (!result.fits) return { ...result, pdf: null };
   let tooFew = 0;
-  while (result.dropped.length - tooFew > 1) {
-    const count = Math.floor((tooFew + result.dropped.length) / 2);
-    const next = await attempt(4, order.slice(0, count));
-    if (next.fits) result = next;
+  while (enough - tooFew > 1) {
+    const count = Math.floor((tooFew + enough) / 2);
+    const next = await attempt(4, count, order);
+    if (next.fits) [result, enough] = [next, count];
     else tooFew = count;
   }
   return result;

@@ -96,10 +96,11 @@ test('"Tailor my CV" also works in quotes, as the reply prints it, and with smal
 });
 
 test('what a yes can not settle stays with the open questions, and a very long answer is cut', () => {
-  const asked = { next: 'ask', reply: 'x', questions: [question(1, 'Kafka')], not_asked: [], not_askable: [], still_open: ['A degree and Kafka'] };
+  const asked = { next: 'ask', reply: 'x', questions: [question(1, 'Kafka')], not_asked: [], not_askable: [], still_open: ['A degree and Kafka'], checked: [{ requirement: 'Linux', missing: [] }] };
   const { cv } = run(main, 'CV Result', asked, { 'Resolve Type': { cv: null } });
   assert.deepEqual(cv.still_open, ['A degree and Kafka']);
   const sent = run(main, 'CV Tailor Input', { brief: { posting: {}, match: {} }, cv_master: {} }, { 'Resolve Type': { cv, chatInput: 'x'.repeat(20000) }, 'Chat Trigger': { sessionId: 's' } });
+  assert.deepEqual(sent.checked, asked.checked);
   assert.deepEqual([sent.still_open, sent.message.length], [['A degree and Kafka'], 12000]);
 });
 
@@ -107,4 +108,12 @@ test('a long row of digits does not hold up the chat', () => {
   const start = Date.now();
   typeOf(`${'1'.repeat(40)} x`, open('Kafka', 'Go'));
   assert.ok(Date.now() - start < 1000);
+});
+
+test('answers to whole questions are recognised, also with the question copied', () => {
+  const cv = { status: 'asking', questions: [
+    { n: 1, question: 'Are you curious and do you learn quickly?', skill: 'You are curious and you learn quickly', names: [] },
+    { n: 2, question: 'Have you worked with Kafka, RabbitMQ or a similar message broker? Which one?', skill: 'Kafka, RabbitMQ', names: ['Kafka', 'RabbitMQ'] }] };
+  for (const m of ['1 yes, 2 yes: RabbitMQ', '1. Are you curious and do you learn quickly? Yes\n2. no', 'RabbitMQ: yes', '2. Have you worked with Kafka, RabbitMQ or a similar message broker? Which one? yes: Kafka']) assert.equal(typeOf(m, cv), 'cv_answers', m);
+  for (const m of ['Are you sure about the salary?', 'What does question 2 mean?']) assert.equal(typeOf(m, cv), 'follow_up', m);
 });

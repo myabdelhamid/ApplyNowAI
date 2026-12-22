@@ -157,3 +157,13 @@ test('a bullet that starts with a bracket keeps it', () => {
 test('accents are joined, and invisible and control characters are removed', () => {
   assert.equal(escapeTex('cafe\u0301 ser\u00advice\u200b\u0007 a\tb'), 'café service a b');
 });
+
+test('spare skills go before any bullet, and no more than needed (C43)', async () => {
+  const cv = { ...copy(), skills: [{ group: 'Tools', items: ['Docker', 'Pottery', 'Chess'] }], spare_skills: ['Chess', 'Pottery'] };
+  const one = await fitOnePage(cv, fakeCompile((call, tex) => (tex.includes('Chess') ? 2 : 1)));
+  assert.deepEqual([one.fits, one.dropped_skills, one.dropped], [true, ['Chess'], []]);
+  assert.match(one.tex, /Docker, Pottery/);
+  const both = await fitOnePage(cv, fitsWith(6));
+  assert.deepEqual([both.dropped_skills, both.dropped], [['Chess', 'Pottery'], ['exp1.b4', 'exp2.b3']]);
+  assert.deepEqual((await fitOnePage(cv, fakeCompile(() => 1))).dropped_skills, []);
+});

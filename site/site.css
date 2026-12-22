@@ -48,21 +48,20 @@
   --chat--color--secondary: #0075de;
   --chat--color-secondary-shade-50: #005bab;
   --chat--color-dark: #000000;
-  --chat--header--background: #ffffff;
-  --chat--header--color: #000000;
-  --chat--header--border-bottom: 1px solid #e6e6e6;
-  --chat--heading--font-size: 1.25rem;
-  --chat--subtitle--font-size: 0.875rem;
   --chat--message--font-size: 0.9375rem;
   --chat--message-line-height: 1.5;
-  --chat--message--bot--background: #f6f5f4;
+  --chat--message--bot--background: #ebe9e7;
   --chat--message--bot--color: #000000;
   --chat--message--bot--border: none;
-  --chat--message--user--background: #31302e;
+  --chat--message--user--background: #0075de;
   --chat--message--user--color: #ffffff;
-  --chat--message--border-radius: 12px;
+  --chat--message--border-radius: 20px;
+  --chat--message--padding: 0.625rem 0.9375rem;
+  --chat--message--margin-bottom: 0.375rem;
+  --chat--textarea--height: 42px;
   --chat--border-radius: 12px;
   --chat--input--font-size: 0.9375rem;
+  --chat--textarea--max-height: 160px;
   --chat--body--background: #ffffff;
   --chat--footer--background: #ffffff;
 }
@@ -225,7 +224,7 @@ main > section:last-child { padding-bottom: var(--gap); }
 .trace .sheet p:last-child { font-size: 1rem; }
 .trace figcaption { color: rgba(255, 255, 255, 0.72); font-size: 0.875rem; max-width: 46ch; }
 
-/* The one moment of motion: the highlighter runs down the three documents. */
+/* The page's one moment of motion: the highlighter runs down the three documents. */
 .trace mark {
   background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 100% 100%;
 }
@@ -239,6 +238,10 @@ main > section:last-child { padding-bottom: var(--gap); }
   .trace .sheet:nth-child(2) mark + mark { animation-delay: 1250ms; }
   .trace .sheet:nth-child(3) mark { animation-delay: 1700ms; }
   .trace .sheet:nth-child(3) mark + mark { animation-delay: 2000ms; }
+  /* trace.js: a document waits until it is on screen. One that is scrolled to starts right away. */
+  .trace.waits .sheet:not(.seen) mark { animation-play-state: paused; }
+  .trace .sheet.late:nth-child(n) mark { animation-delay: 150ms; }
+  .trace .sheet.late:nth-child(n) mark + mark { animation-delay: 450ms; }
 }
 @keyframes highlight { to { background-size: 100% 100%; } }
 
@@ -264,6 +267,141 @@ main > section:last-child { padding-bottom: var(--gap); }
   overflow: hidden;
   background: var(--canvas);
   box-shadow: var(--shadow-2);
+}
+/* The page above the chat already says the name and that John is fictional. */
+#chat .chat-header { display: none; }
+/* So the chat starts with the greeting at the top, not below an empty area. */
+#chat .chat-messages-list { margin-top: 0; }
+/* A messaging app's look: bubbles that hug their text, with a tail on the last one of a group. */
+#chat .chat-message {
+  width: fit-content;
+  max-width: min(92%, 44rem);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  border-radius: var(--chat--message--border-radius);
+}
+#chat .chat-message-from-user {
+  max-width: min(82%, 32rem);
+  background-image: linear-gradient(#0075de, #3a5bd9);
+}
+#chat .chat-message-from-bot + .chat-message-from-user,
+#chat .chat-message-from-user + .chat-message-from-bot { margin-top: 0.875rem; }
+#chat .chat-message-from-user:not(:has(+ .chat-message-from-user))::after,
+#chat .chat-message-from-bot:not(:has(+ .chat-message-from-bot))::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 18px;
+  height: 16px;
+  clip-path: path("M0 0H12V4C12 10 14 13.5 18 15.4C11 17 4 15 0 10Z");
+}
+#chat .chat-message-from-user::after { right: -6px; background: #3a5bd9; }
+#chat .chat-message-from-bot::after { left: -6px; background: var(--chat--message--bot--background); transform: scaleX(-1); }
+/* The message field is a pill with a round send button inside. */
+#chat .chat-footer { padding: 0.625rem 0.75rem; }
+#chat .chat-inputs {
+  padding: 0;
+  border: 1px solid #c9c5c1;
+  border-radius: 22px;
+  background: var(--canvas);
+}
+#chat .chat-inputs:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+#chat .chat-inputs textarea { padding: 9.75px 0.25rem 9.75px 1rem; background: none; }
+#chat .chat-input-send-button {
+  width: 34px;
+  height: 34px;
+  margin: 4px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+}
+#chat .chat-input-send-button:hover:not([disabled]) { background: var(--primary-active); color: #ffffff; }
+#chat .chat-input-send-button[disabled] { background: #ebe9e7; color: #8f8a85; }
+#chat .chat-input-send-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#chat .chat-input-send-button svg { width: 18px; height: 18px; min-width: 0; }
+/* After sending, the widget leaves the empty message box as tall as the posting was. */
+#chat textarea:placeholder-shown { height: var(--chat--textarea--height) !important; }
+/* chat.js: the visitor's own long messages show 6 lines and a "show more" button. */
+.chat-message-from-user[data-short] .chat-message-markdown {
+  max-height: var(--cut);
+  overflow: hidden;
+}
+.show-more {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.show-more[hidden] { display: none; }
+.show-more:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: var(--radius-xs); }
+/* chat.js: the cover letter as an email draft with a copy button. */
+.letter-card {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+.letter-card > :first-child { margin-top: 0; }
+.letter-card .letter-subject {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+.copy-letter {
+  display: block;
+  margin: 1rem 0 0 auto;
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy-letter:hover { background: var(--primary-active); }
+.copy-letter:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#chat .chat-message-typing-body { gap: 5px; height: 22px; }
+#chat .chat-message-typing-circle { width: 8px; height: 8px; margin: 0; background: #615d59; }
+/* chat.js: a caption below the dots when the answer takes long. */
+#chat .chat-message-typing:has(.waiting-text:not(:empty)) { margin-bottom: 1.5rem; }
+#chat .waiting-text {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0.9375rem;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+/* The widget has no motion for new messages, and its typing dots ignore reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  #chat .chat-message { animation: arrive 220ms cubic-bezier(.22, 1, .36, 1); }
+  /* Small bubbles grow out of their tail. A long reply would move too much, so it keeps the slide. */
+  #chat .chat-message-from-user { animation-name: pop; transform-origin: bottom right; }
+  #chat .chat-message-typing { animation-name: pop; transform-origin: bottom left; }
+  #chat .chat-message-typing-circle { animation: typing 1.4s ease-in-out infinite; }
+  #chat .waiting-text:not(:empty) { animation: fade 400ms ease-out; }
+  #chat .chat-message-typing-circle:nth-child(1) { animation-delay: 0s; }
+  #chat .chat-message-typing-circle:nth-child(2) { animation-delay: 0.2s; }
+  #chat .chat-message-typing-circle:nth-child(3) { animation-delay: 0.4s; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.9); } }
+/* A soft wave from left to right. */
+@keyframes typing { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #chat .chat-message-typing-circle { animation: none; }
 }
 .facts { list-style: none; padding: 0; color: var(--ink-muted); font-size: 0.9375rem; }
 .facts li { padding: 0.9rem 0; border-top: 1px solid var(--hairline); }
