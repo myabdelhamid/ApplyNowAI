@@ -237,4 +237,12 @@ Tests that add rows to your Sheet mark them with a Session that starts with `tes
 
 `node --test tests/static/*.test.js` runs only the offline checks of the workflow files, in under a second.
 
+**Quality of the CV questions:** the tests check facts only. How well the questions fit real postings is a score. Put postings as text files in `tests/fixtures/real/postings/tune/` (git ignores them), import with `--with-test-harness` and run:
+
+```bash
+node scripts/eval-questions.js --set tune
+```
+
+A model grades every requirement and writes the details to `tests/fixtures/real/eval/`. A bad question becomes a posting in the tune set, not a rule in the code: change the prompt in `41 CV Questions` and compare the scores. `--set holdout` prints totals only, so its postings stay a fair last check.
+
 **CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`). If everything passes, the tested commit is [deployed to EC2](docs/deploy-ec2.md#7-deploy-on-every-push-30-min).

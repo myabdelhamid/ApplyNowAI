@@ -16,7 +16,6 @@ const plus = (base, { keywords = [], required = [], preferred = [] }) => {
   copy.match.gaps.push(...required, ...preferred);
   return copy;
 };
-const cases = require('./fixtures/cv/question_cases.json');
 // Only these requirements and keywords are open.
 const askOnly = ({ required = [], keywords = [] }) => ask({ posting: { ...full.posting, must_have: required, nice_to_have: [], keywords, responsibilities: [] }, match: { matched: [], gaps: required } });
 const skills = (r) => r.questions.map((q) => q.skill).join(' | ');
@@ -94,52 +93,12 @@ describe('questions', { concurrency: 4 }, () => {
     assert.match(skills(r), /PostgreSQL/);
   });
 
-  cases.groups.forEach((group, i) => test(`hard requirements get a question that keeps their meaning, group ${i + 1}`, async () => {
-    const r = await askOnly({ required: group.map((c) => c.text) });
-    const wrong = [];
-    for (const c of group) {
-      // A requirement may be asked about in parts.
-      const parts = [c.text, ...(r.checked.find((x) => x.requirement === c.text)?.missing ?? [])];
-      const got = r.questions.filter((q) => q.requirements.some((t) => parts.includes(t)));
-      const say = (what) => wrong.push(`${c.text}\n    ${what}: ${JSON.stringify(got.map((q) => [q.question, q.kind, q.names, q.match]))}`);
-      if (c.skip) { if (got.length || !r.not_askable.includes(c.text)) say('should be a gap, not a question'); continue; }
-      if (c.fair && !got.length && r.covered.some((x) => x.requirement === c.text)) continue;
-      if (![c.count ?? 1].flat().includes(got.length)) { say('wrong number of questions'); continue; }
-      if ((c.all ?? []).some((x) => !new RegExp(x, 'i').test(got.map((q) => q.question).join(' ')))) say('something is not asked about');
-      for (const q of got) {
-        if (!new RegExp(c.ask, 'i').test(q.question)) say('asks something else');
-        if (c.not && new RegExp(c.not, 'i').test(q.question)) say('wrong wording');
-        if (!c.kind.includes(q.kind)) say('wrong kind');
-        if (c.names && [...q.names].sort().join() !== [...c.names].sort().join()) say('wrong names');
-        if (c.has && !q.names.includes(c.has)) say('missing name');
-        if (c.match && q.match !== c.match) say('wrong match');
-        if (!['skill', 'certificate'].includes(q.kind) && q.names.length) say('a yes would add a skill');
-      }
-    }
-    assert.equal(wrong.length, 0, `\n${wrong.join('\n')}`);
-  }));
-
-  // Small groups, as in a real posting. The CV matcher may call each requirement covered or missing: the questions stay the same.
-  for (const called of ['covered', 'missing']) for (let i = 0; i < cases.covered.length; i += 5) test(`requirements called ${called}: every missing part is asked about, and nothing else, group ${i / 5 + 1}`, async () => {
-    const group = cases.covered.slice(i, i + 5).filter((c) => !c.only || c.only === called);
-    const matched = group.map((c) => ({ requirement: c.text, priority: 'required', quotes: [], evidence: '', source_chunks: [] }));
-    const r = await ask({ posting: { ...full.posting, must_have: group.map((c) => c.text), nice_to_have: [], keywords: [], responsibilities: [] }, match: called === 'covered' ? { matched, gaps: [] } : { matched: [], gaps: group.map((c) => c.text) } });
-    const left = r.questions.map((q) => q.question);
-    const wrong = [];
-    for (const c of group) for (const m of c.missing) {
-      const at = left.findIndex((q) => new RegExp(m, 'i').test(q));
-      if (at < 0) wrong.push(`${c.text}: ${m} is not asked about`); else left.splice(at, 1);
-    }
-    const extra = left.filter((q) => !group.some((c) => c.borderline && new RegExp(c.borderline, 'i').test(q)));
-    assert.deepEqual([wrong, extra], [[], []], JSON.stringify(r.partly));
-  });
-
   test('keywords: one tool under two names is asked once, look-alikes stay apart', async () => {
     const r = await askOnly({ keywords: ['K8s', 'Kubernetes', 'Postgres', 'Java', 'MySQL', 'Docker Swarm', 'C', 'C++'] });
     const all = r.questions.map((q) => q.question).join('\n');
     assert.equal(r.questions.filter((q) => /K8s|Kubernetes/.test(q.question)).length, 1, all);
     assert.doesNotMatch(all, /Postgres/);
-    assert.match(r.reply, /another name:\*\* Postgres \(PostgreSQL\)/);
+    assert.match(r.reply, /another name:\*\* Postgres/);
     // The CV has JavaScript, SQL and Docker, which are other things.
     for (const name of ['Java', 'MySQL', 'Docker Swarm', 'C', 'C++']) assert.equal(r.questions.filter((q) => q.names.length === 1 && q.names[0] === name).length, 1, `${name}\n${all}`);
   });
