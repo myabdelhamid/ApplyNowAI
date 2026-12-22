@@ -48,7 +48,7 @@ test('clean draft passes', async () => {
 // clean.json plus an AWS match whose quote only says "basics".
 const withAws = {
   ...clean,
-  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Experience with AWS', priority: 'preferred', quotes: ['Cloud: AWS basics (EC2, S3, RDS)'], evidence: 'Cloud: AWS basics (EC2, S3, RDS)', source_chunk: clean.match.matched[0].source_chunk }] },
+  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Experience with AWS', priority: 'preferred', quotes: ['Cloud: AWS basics (EC2, S3, RDS)'], evidence: 'Cloud: AWS basics (EC2, S3, RDS)', source_chunks: clean.match.matched[0].source_chunks }] },
 };
 
 test('overstated claim is caught', async () => {
@@ -104,4 +104,22 @@ test('pass cannot be overridden', async () => {
   assert.deepEqual(r.fabricated_claims, [], JSON.stringify(r));
   assert.ok(r.scores.length < 4, `a 20-word letter scored length ${r.scores.length}`);
   assert.equal(r.pass, false);
+});
+
+// clean.json plus a Docker and CI match, as in the CV.
+const DOCKER = 'Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.';
+const withDocker = {
+  ...clean,
+  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Docker', priority: 'preferred', quotes: [DOCKER], evidence: DOCKER, source_chunks: [DOCKER] }] },
+};
+
+test('invented reason around a true fact is caught', async () => {
+  const r = await review(draftWith('When engineering teams needed more consistent workflows, I introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.'), withDocker);
+  assert.ok(mentions(r.fabricated_claims, /consistent|needed/i), `invented reason not caught: ${JSON.stringify(r)}`);
+  assert.equal(r.pass, false);
+});
+
+test('linking a true fact to the role is not a claim', async () => {
+  const r = await review(draftWith('I introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams, which is relevant to how your platform team ships services.'), withDocker);
+  assert.ok(!mentions(r.fabricated_claims, /docker|CI pipeline|relevant|platform team/i), JSON.stringify(r));
 });

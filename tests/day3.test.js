@@ -41,8 +41,11 @@ test('Python requirement is matched with a real CV chunk', async () => {
   const result = await match(['3+ years of professional Python experience', 'Strong SQL skills', 'Hands-on experience running services on Kubernetes']);
   const python = result.matched.find((m) => /python/i.test(m.requirement));
   assert.ok(python, `no Python match: ${JSON.stringify(result)}`);
-  const chunk = await sql(`select 1 from applypilot_profile where text = '${python.source_chunk.replaceAll("'", "''")}'`);
-  assert.equal(chunk.length, 1, 'source_chunk must be a stored chunk, word for word');
+  assert.ok(python.source_chunks.length > 0);
+  for (const source of python.source_chunks) {
+    const chunk = await sql(`select 1 from applypilot_profile where text = '${source.replaceAll("'", "''")}'`);
+    assert.equal(chunk.length, 1, 'every source chunk must be a stored chunk, word for word');
+  }
   assert.ok(result.fit_score >= 0 && result.fit_score <= 100);
   assert.ok(result.angle.length > 0);
 });
@@ -73,7 +76,7 @@ test('evidence is a word-for-word quote from the CV', async () => {
   assert.ok(result.matched.length >= 2, JSON.stringify(result));
   for (const m of result.matched) {
     assert.ok(m.quotes.length > 0, `no quotes: ${JSON.stringify(m)}`);
-    for (const q of m.quotes) assert.ok(norm(m.source_chunk).includes(norm(q)), `not a word-for-word quote: ${q}`);
+    for (const q of m.quotes) assert.ok(m.source_chunks.some((c) => norm(c).includes(norm(q))), `not a word-for-word quote: ${q}`);
   }
   const aws = result.matched.find((m) => /aws/i.test(m.requirement));
   assert.ok(aws, 'AWS should match');
@@ -87,9 +90,18 @@ test('evidence keeps the numbers from the CV', async () => {
   assert.ok(projects, `no project match: ${JSON.stringify(result)}`);
   // The model may pick any project, so compare with the numbers in the chunk it picked. Headings and years don't count.
   const numbers = (text) => text.replace(/^#.*$/gm, '').match(/\b\d+\b/g)?.filter((n) => !/^(19|20)\d\d$/.test(n)) ?? [];
-  const available = numbers(projects.source_chunk);
-  assert.ok(available.length > 0, `picked a chunk without numbers: ${projects.source_chunk}`);
+  const available = projects.source_chunks.flatMap(numbers);
+  assert.ok(available.length > 0, `picked a chunk without numbers: ${projects.source_chunks}`);
   assert.ok(numbers(projects.evidence).some((n) => available.includes(n)), `evidence lost the numbers: ${projects.evidence}`);
+});
+
+test('evidence shows the skills in use, not only the skills list', async () => {
+  // The wording of the agency posting, whose letter once had only the skills line to work with.
+  const result = await match(['3+ years of experience as a Data Engineer', 'Strong Python and SQL', 'Experience with Apache Airflow is required']);
+  const both = result.matched.find((m) => m.requirement === 'Strong Python and SQL');
+  assert.ok(both, JSON.stringify(result));
+  assert.ok(both.quotes.some((q) => /40 seconds to 2 seconds|5 years of order history/.test(q)), `no SQL work quoted: ${JSON.stringify(both.quotes)}`);
+  assert.ok(both.quotes.some((q) => /Python/.test(q)), `no Python quoted: ${JSON.stringify(both.quotes)}`);
 });
 
 test('past letters are never evidence', async () => {

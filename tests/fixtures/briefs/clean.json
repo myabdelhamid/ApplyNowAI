@@ -57,7 +57,7 @@
           "Languages: Python (5 years)"
         ],
         "evidence": "Languages: Python (5 years)",
-        "source_chunk": "## Certifications\n\n- AWS Certified Cloud Practitioner — Amazon Web Services, 2024\n\n## Skills\n\n- Languages: Python (5 years), SQL, JavaScript (basic)\n- Frameworks: FastAPI, Django\n- Data: PostgreSQL, Redis\n- Tools: Docker, Git, GitHub Actions, Linux\n- Cloud: AWS basics (EC2, S3, RDS)\n- Practices: REST API design, automated testing, code review\n\n## Languages\n\nEnglish (fluent), Dutch (native), German (B2)"
+        "source_chunks": ["## Certifications\n\n- AWS Certified Cloud Practitioner — Amazon Web Services, 2024\n\n## Skills\n\n- Languages: Python (5 years), SQL, JavaScript (basic)\n- Frameworks: FastAPI, Django\n- Data: PostgreSQL, Redis\n- Tools: Docker, Git, GitHub Actions, Linux\n- Cloud: AWS basics (EC2, S3, RDS)\n- Practices: REST API design, automated testing, code review\n\n## Languages\n\nEnglish (fluent), Dutch (native), German (B2)"]
       },
       {
         "requirement": "Strong SQL skills, ideally PostgreSQL",
@@ -66,7 +66,7 @@
           "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites."
         ],
         "evidence": "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.",
-        "source_chunk": "## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."
+        "source_chunks": ["## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."]
       },
       {
         "requirement": "Experience designing REST APIs",
@@ -75,7 +75,7 @@
           "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day."
         ],
         "evidence": "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.",
-        "source_chunk": "## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."
+        "source_chunks": ["## Experience\n\n### Backend Engineer — Cargoline B.V. (fictional), Rotterdam\nMarch 2023 – present\n- Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.\n- Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.\n- Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.\n- Mentored 2 junior engineers through code reviews and pairing."]
       }
     ],
     "gaps": [

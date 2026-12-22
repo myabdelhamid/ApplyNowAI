@@ -2,7 +2,7 @@
 
 _Formerly called ApplyPilot._
 
-[![CI](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/myabdelhamid/ApplyPilot/actions/workflows/ci.yml)
+[![CI](https://github.com/myabdelhamid/ApplyNowAI/actions/workflows/ci.yml/badge.svg)](https://github.com/myabdelhamid/ApplyNowAI/actions/workflows/ci.yml)
 
 > **Demo video:** _coming soon_
 
@@ -27,8 +27,9 @@ It's a small, runnable showcase of five agent design patterns: Tool Use, Plan an
 4. [The workflows, one by one](#the-workflows-one-by-one)
 5. [The five agent patterns](#the-five-agent-patterns)
 6. [Using your real CV](#using-your-real-cv)
-7. [Deploy to AWS](#deploy-to-aws)
-8. [Tests](#tests)
+7. [Public demo and website](#public-demo-and-website)
+8. [Deploy to AWS](#deploy-to-aws)
+9. [Tests](#tests)
 
 Architecture diagram: [docs/architecture.md](docs/architecture.md). n8n quirks found during the build: [docs/n8n-notes.md](docs/n8n-notes.md).
 
@@ -165,7 +166,7 @@ n8n terms used below: a **workflow** is a canvas of connected **nodes**. A **sub
 | **00 Ingest Profile** | Run by hand. Reads `data/profile/`, splits the CV and projects into chunks of about 800 characters, embeds them, and stores them in the pgvector table `applypilot_profile`. CV and project chunks are tagged as evidence; past letters are not. |
 | **01 Main Orchestrator** | The chat entry point. Sorts each message (link, pasted posting, follow-up, or `approve`), runs safety checks, makes a plan, runs the workers in a loop, then the write-and-review loop. Saves the session, logs the application and replies. |
 | **10 Worker: Posting Analyzer** | One LLM call that turns posting text into JSON: company, role, must-haves, nice-to-haves, responsibilities and language. |
-| **11 Worker: Company Researcher** | An AI Agent with two tools, `web_search` (Tavily) and `fetch_page`. It decides what to look up and returns a short company summary with a source URL for each claim. |
+| **11 Worker: Company Researcher** | An AI Agent with two tools, `web_search` (Tavily) and `fetch_page`. It decides what to look up and returns a short company summary with the pages it used. The chat reply links those pages. |
 | **12 Worker: CV Matcher** | Searches the stored CV for each requirement, asks the model which requirements are supported, with exact quotes, then checks every quote in code. Computes the fit score, with required items counting double. |
 | **13 Tool: Fetch Page** | Downloads a web page and turns it into text. It refuses private and local network addresses, so a posting link can't reach inside your network. |
 | **20 Writer** | Writes the cover letter and interview prep from the matched quotes only, using your approved past letters as style examples. On a revision, it changes only what it was asked to. |
@@ -200,6 +201,17 @@ The files in `tests/workflows/` are test-only helpers and are never needed to us
 - **Don't switch to the free tier of the Gemini API (AI Studio).** Google's terms allow it to use unpaid-tier prompts to improve its products.
 
 Terms change, so read the linked pages yourself before you use a real CV. This summary was checked in December 2026. Real job postings you save for testing belong in `tests/fixtures/real/`, which is git-ignored too.
+
+## Public demo and website
+
+ApplyNow AI can also run as a public demo, where anyone can try the chat as John Doe:
+
+- **Chat:** n8n on Google Cloud Run, with a free Neon Postgres database. It shuts down when nobody uses it, so the first message after a quiet period waits while the server starts.
+- **Website:** the static page in `site/`, with the chat built in. It's made for Cloudflare Pages.
+- **Demo mode** (`APPLYPILOT_PUBLIC_DEMO=true`): `approve` stores nothing.
+- **Daily cap** (`APPLYPILOT_DAILY_MESSAGE_LIMIT=30`): limits the messages from all visitors together, which keeps the Gemini cost small.
+
+Step by step, including costs and how to switch it off: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md).
 
 ## Deploy to AWS
 

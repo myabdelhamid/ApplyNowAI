@@ -192,7 +192,7 @@ Allowed actions: `analyze_posting`, `research_company`, `match_cv`. The Planner 
 
 ```json
 {
-  "matched": [{"requirement": "string", "evidence": "string", "source_chunk": "string"}],
+  "matched": [{"requirement": "string", "evidence": "string", "source_chunks": ["string"]}],
   "gaps": ["string"],
   "fit_score": 0,
   "angle": "string"
