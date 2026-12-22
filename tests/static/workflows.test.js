@@ -85,8 +85,8 @@ test('no secrets in workflow files', () => {
 });
 
 test('user-facing text says ApplyNow AI', () => {
-  // Internal names keep the old prefix: credentials, APPLYPILOT_ settings, the profile table and the chat webhook ID.
-  const internal = /APPLYPILOT_|applypilot_profile|applypilot-chat/g;
+  // Internal names keep the old prefix: credentials, APPLYPILOT_ settings, the profile table and the webhook names.
+  const internal = /APPLYPILOT_|applypilot_profile|applypilot-chat|applypilot-cv/g;
   for (const f of files) {
     for (const n of parsed[f].nodes) {
       const text = JSON.stringify(n.parameters ?? {}).replace(internal, '');

@@ -1,0 +1,191 @@
+{
+  "name": "John Doe",
+  "headline": "Backend Engineer",
+  "contact": [
+    "Rotterdam, Netherlands",
+    "john.doe@example.com",
+    "github.com/example-john"
+  ],
+  "summary": "Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies. Comfortable owning a feature from database design to deployment. Enjoys turning slow, manual processes into reliable software.",
+  "experience": [
+    {
+      "id": "exp1",
+      "title": "Backend Engineer",
+      "employer": "Cargoline B.V. (fictional)",
+      "location": "Rotterdam",
+      "start": "March 2023",
+      "end": "present",
+      "bullets": [
+        {
+          "id": "exp1.b1",
+          "text": "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day."
+        },
+        {
+          "id": "exp1.b2",
+          "text": "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites."
+        },
+        {
+          "id": "exp1.b3",
+          "text": "Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams."
+        },
+        {
+          "id": "exp1.b4",
+          "text": "Mentored 2 junior engineers through code reviews and pairing."
+        },
+        {
+          "id": "exp1.b5",
+          "text": "Set up monitoring dashboards that alert the team when an API slows down."
+        },
+        {
+          "id": "exp1.b6",
+          "text": "Moved nightly jobs to a queue so the warehouse gets its data 3 hours earlier."
+        },
+        {
+          "id": "exp1.b7",
+          "text": "Wrote the onboarding guide for new backend engineers."
+        },
+        {
+          "id": "exp1.b8",
+          "text": "Organised the monthly meetup of the engineering department."
+        }
+      ]
+    },
+    {
+      "id": "exp2",
+      "title": "Junior Software Engineer",
+      "employer": "Shopwise (fictional)",
+      "location": "Utrecht",
+      "start": "September 2021",
+      "end": "February 2023",
+      "bullets": [
+        {
+          "id": "exp2.b1",
+          "text": "Developed order-processing features in Python and Django for an online retail platform."
+        },
+        {
+          "id": "exp2.b2",
+          "text": "Wrote data migration scripts in SQL and moved 5 years of order history to a new schema without downtime."
+        },
+        {
+          "id": "exp2.b3",
+          "text": "Added automated tests that raised backend coverage from 45% to 80%."
+        },
+        {
+          "id": "exp2.b4",
+          "text": "Replaced a manual refund process with an internal web tool."
+        },
+        {
+          "id": "exp2.b5",
+          "text": "Fixed 60 open bugs in the checkout during one quarter."
+        },
+        {
+          "id": "exp2.b6",
+          "text": "Answered technical questions from the customer support team."
+        },
+        {
+          "id": "exp2.b7",
+          "text": "Kept the server documentation up to date."
+        },
+        {
+          "id": "exp2.b8",
+          "text": "Helped plan the yearly company event."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj1",
+      "name": "Shipment ETA service",
+      "context": "Cargoline, 2024",
+      "bullets": [
+        {
+          "id": "prj1.b1",
+          "text": "Built a Python service that predicts delivery times for parcels from GPS pings and historic route data."
+        },
+        {
+          "id": "prj1.b2",
+          "text": "It exposes a REST API (FastAPI) used by the customer app and the call centre."
+        },
+        {
+          "id": "prj1.b3",
+          "text": "Data lives in PostgreSQL with a Redis cache for hot routes."
+        },
+        {
+          "id": "prj1.b4",
+          "text": "Reduced \"where is my parcel\" support calls by about 20%."
+        }
+      ]
+    },
+    {
+      "id": "prj2",
+      "name": "Pottery studio",
+      "context": "hobby, 2021",
+      "bullets": [
+        {
+          "id": "prj2.b1",
+          "text": "Made and sold 40 ceramic bowls at local markets."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "group": "Languages",
+      "items": [
+        "Python (5 years)",
+        "SQL",
+        "JavaScript (basic)"
+      ]
+    },
+    {
+      "group": "Frameworks",
+      "items": [
+        "FastAPI",
+        "Django"
+      ]
+    },
+    {
+      "group": "Data",
+      "items": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    },
+    {
+      "group": "Tools",
+      "items": [
+        "Docker",
+        "Git",
+        "GitHub Actions",
+        "Linux"
+      ]
+    },
+    {
+      "group": "Cloud",
+      "items": [
+        "AWS basics (EC2, S3, RDS)"
+      ]
+    },
+    {
+      "group": "Practices",
+      "items": [
+        "REST API design",
+        "automated testing",
+        "code review"
+      ]
+    }
+  ],
+  "education": [
+    "BSc Computer Science — Eastbridge University (fictional), 2017–2021",
+    "Thesis: route optimisation for urban parcel delivery."
+  ],
+  "certifications": [
+    "AWS Certified Cloud Practitioner — Amazon Web Services, 2024"
+  ],
+  "languages": [
+    "English (fluent)",
+    "Dutch (native)",
+    "German (B2)"
+  ]
+}

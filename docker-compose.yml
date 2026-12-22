@@ -45,6 +45,8 @@ services:
       APPLYPILOT_FETCH_ALLOW_HOSTS: ${APPLYPILOT_FETCH_ALLOW_HOSTS:-}
       APPLYPILOT_EMBEDDING_MODEL: ${APPLYPILOT_EMBEDDING_MODEL}
       APPLYPILOT_SHEET_ID: ${APPLYPILOT_SHEET_ID:-}
+      # The service that turns a tailored CV into a PDF.
+      APPLYPILOT_CV_RENDERER_URL: ${APPLYPILOT_CV_RENDERER_URL:-http://cv-renderer:8080}
       # Public demo: approve stores nothing, and a daily cap applies to every message (0 = no cap).
       APPLYPILOT_PUBLIC_DEMO: ${APPLYPILOT_PUBLIC_DEMO:-}
       APPLYPILOT_DAILY_MESSAGE_LIMIT: ${APPLYPILOT_DAILY_MESSAGE_LIMIT:-}

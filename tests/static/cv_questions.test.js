@@ -61,3 +61,12 @@ test('a short name is not found inside a sentence', () => {
   const collected = run('Collect Gaps', { ...input, cv: { ...cv, summary: 'I like to go live early.' } });
   assert.deepEqual(collected.items.map((i) => i.text), ['Go']);
 });
+
+test('42 CV Tailor runs only when nothing is missing, and gets no answers (C2)', () => {
+  const next = (name, out) => workflow.connections[name].main[out].map((l) => l.node);
+  assert.deepEqual(next('Nothing Missing?', 0), ['Tailor Input']);
+  assert.deepEqual(next('Nothing Missing?', 1), ['Questions Result']);
+  const input = { ...full, cv, session_id: 's' };
+  const sent = run('Tailor Input', { not_askable: ['A degree'] }, { 'When Executed by Another Workflow': input });
+  assert.deepEqual(sent, { posting: full.posting, match: full.match, cv, session_id: 's', questions: [], message: '', not_askable: ['A degree'], not_asked: [] });
+});

@@ -1,0 +1,117 @@
+{
+  "name": "John Doe",
+  "headline": "Backend-Entwickler",
+  "contact": [
+    "Rotterdam, Netherlands",
+    "john.doe@example.com",
+    "github.com/example-john"
+  ],
+  "summary": "Backend-Entwickler mit 5 Jahren Berufserfahrung in der Entwicklung von Python-Diensten und REST-APIs für Logistik- und E-Commerce-Unternehmen. Übernimmt Funktionen vom Datenbankentwurf bis zum Betrieb.",
+  "experience": [
+    {
+      "id": "exp1",
+      "title": "Backend-Entwickler",
+      "employer": "Cargoline B.V. (fictional)",
+      "location": "Rotterdam",
+      "start": "März 2023",
+      "end": "heute",
+      "bullets": [
+        {
+          "id": "exp1.b1",
+          "text": "12 REST-APIs in Python (FastAPI) für die Sendungsverfolgung entwickelt und betreut, mit rund 2 Millionen Anfragen pro Tag."
+        },
+        {
+          "id": "exp1.b2",
+          "text": "PostgreSQL-Schema für den neuen Preisdienst entworfen und die langsamste Berichtsabfrage mit Indizes und neuen Abfragen von 40 auf 2 Sekunden verkürzt."
+        },
+        {
+          "id": "exp1.b3",
+          "text": "Docker-basierte lokale Umgebungen und eine CI-Pipeline mit GitHub Actions eingeführt, die 3 Teams nutzen."
+        },
+        {
+          "id": "exp1.b4",
+          "text": "2 Junior-Entwickler durch Code-Reviews und Pairing betreut."
+        }
+      ]
+    },
+    {
+      "id": "exp2",
+      "title": "Junior-Softwareentwickler",
+      "employer": "Shopwise (fictional)",
+      "location": "Utrecht",
+      "start": "September 2021",
+      "end": "Februar 2023",
+      "bullets": [
+        {
+          "id": "exp2.b1",
+          "text": "Funktionen zur Auftragsabwicklung in Python und Django für einen Online-Händler entwickelt."
+        },
+        {
+          "id": "exp2.b2",
+          "text": "Migrationsskripte in SQL geschrieben und 5 Jahre Bestellhistorie ohne Ausfallzeit in ein neues Schema übertragen."
+        },
+        {
+          "id": "exp2.b3",
+          "text": "Automatisierte Tests ergänzt und die Testabdeckung im Backend von 45 % auf 80 % erhöht."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj1",
+      "name": "Dienst für Ankunftszeiten",
+      "context": "Cargoline, 2024",
+      "bullets": [
+        {
+          "id": "prj1.b1",
+          "text": "Python-Dienst entwickelt, der die Lieferzeiten von Paketen aus GPS-Signalen und früheren Routendaten vorhersagt."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "group": "Sprachen",
+      "items": [
+        "Python (5 Jahre)",
+        "SQL",
+        "JavaScript (Grundkenntnisse)"
+      ]
+    },
+    {
+      "group": "Frameworks",
+      "items": [
+        "FastAPI",
+        "Django"
+      ]
+    },
+    {
+      "group": "Daten",
+      "items": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    },
+    {
+      "group": "Werkzeuge",
+      "items": [
+        "Docker",
+        "Git",
+        "GitHub Actions",
+        "Linux"
+      ]
+    }
+  ],
+  "education": [
+    "BSc Informatik — Eastbridge University (fiktiv), 2017–2021"
+  ],
+  "certifications": [
+    "AWS Certified Cloud Practitioner — Amazon Web Services, 2024"
+  ],
+  "languages": [
+    "Englisch (fließend)",
+    "Niederländisch (Muttersprache)",
+    "Deutsch (B2)"
+  ]
+}
