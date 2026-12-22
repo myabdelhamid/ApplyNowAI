@@ -214,6 +214,28 @@ test('contact data is never sent to the model', () => {
   assert.match(text, /Rotterdam/);
 });
 
+test('one model call, one retry, then the questions', () => {
+  const next = (name, branch = 0) => workflow.connections[name].main[branch].map((x) => x.node);
+  assert.deepEqual(next('When Executed by Another Workflow'), ['Prepare']);
+  assert.deepEqual(next('Prepare'), ['Anything to Check?']);
+  assert.deepEqual([next('Anything to Check?'), next('Anything to Check?', 1)], [['Ask Model'], ['Check Answer']]);
+  assert.deepEqual(next('Ask Model'), ['Check Answer']);
+  assert.deepEqual(next('Check Answer'), ['Try Again?']);
+  assert.deepEqual([next('Try Again?'), next('Try Again?', 1)], [['Retry Input'], ['Build Questions']]);
+  assert.deepEqual(next('Retry Input'), ['Ask Model']);
+  assert.deepEqual(next('Build Questions'), ['Nothing Missing?']);
+  const model = workflow.nodes.find((n) => n.name === 'Ask Model');
+  assert.deepEqual([model.retryOnFail, model.onError], [true, 'continueRegularOutput']);
+});
+
+test('the retry gets the same items, the faults, and the first answer', () => {
+  const prepared = { items: [{ id: 1 }], cv_lines: ['x'], about: {}, any: true, feedback: '' };
+  const r = run('Retry Input', { checks: [asks(1, 'Go')], faults: [{ ids: [1], reason: 'a' }, { ids: [2], reason: 'b' }] }, { Prepare: prepared });
+  assert.deepEqual([r.items, r.cv_lines, r.feedback], [prepared.items, prepared.cv_lines, '- a\n- b']);
+  assert.equal(r.previous.checks.length, 1);
+  assert.equal(r.previous.faults.length, 2);
+});
+
 test('the code stays small: wording is for the prompt, not for rules', () => {
   const lines = workflow.nodes.flatMap((n) => (n.parameters.jsCode ?? '').split('\n')).filter((l) => l.trim());
   assert.ok(lines.length <= 160, `${lines.length} lines of code. Change the prompt and compare the scores instead of adding a rule.`);
