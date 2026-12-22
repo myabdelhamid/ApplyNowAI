@@ -1,0 +1,74 @@
+{
+  "posting": {
+    "company": "Northwind Logistics",
+    "keywords": [
+      "Python",
+      "REST API",
+      "PostgreSQL",
+      "SQL",
+      "Docker",
+      "GitHub Actions"
+    ],
+    "location": "Rotterdam, hybrid (2 days in office)",
+    "must_have": [
+      "3+ years of professional Python experience",
+      "Strong SQL skills, ideally PostgreSQL",
+      "Experience designing REST APIs"
+    ],
+    "seniority": "mid",
+    "role_title": "Backend Engineer (Python)",
+    "nice_to_have": [
+      "Experience with Docker"
+    ],
+    "posting_language": "en",
+    "responsibilities": [
+      "Build and maintain REST APIs for our dispatch platform",
+      "Design PostgreSQL schemas and optimise slow queries"
+    ]
+  },
+  "match": {
+    "gaps": [],
+    "angle": "A seasoned backend engineer with 5 years of Python experience building high-volume REST APIs serving millions of daily requests and optimizing PostgreSQL performance down from 40 seconds to 2 seconds.",
+    "matched": [
+      {
+        "quotes": [
+          "Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies."
+        ],
+        "evidence": "Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies.",
+        "priority": "required",
+        "requirement": "3+ years of professional Python experience",
+        "source_chunks": []
+      },
+      {
+        "quotes": [
+          "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.",
+          "Wrote data migration scripts in SQL and moved 5 years of order history to a new schema without downtime."
+        ],
+        "evidence": "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites. · Wrote data migration scripts in SQL and moved 5 years of order history to a new schema without downtime.",
+        "priority": "required",
+        "requirement": "Strong SQL skills, ideally PostgreSQL",
+        "source_chunks": []
+      },
+      {
+        "quotes": [
+          "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.",
+          "Practices: REST API design, automated testing, code review"
+        ],
+        "evidence": "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day. · Practices: REST API design, automated testing, code review",
+        "priority": "required",
+        "requirement": "Experience designing REST APIs",
+        "source_chunks": []
+      },
+      {
+        "quotes": [
+          "Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams."
+        ],
+        "evidence": "Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.",
+        "priority": "preferred",
+        "requirement": "Experience with Docker",
+        "source_chunks": []
+      }
+    ],
+    "fit_score": 100
+  }
+}

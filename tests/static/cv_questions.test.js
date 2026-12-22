@@ -1,0 +1,63 @@
+// The code of 41 CV Questions, with stand-ins for the model.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const cv = require('../fixtures/cv/john_master.json');
+const full = require('../fixtures/cv/full_match.json');
+
+const workflow = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'workflows', '41_cv_questions.json'), 'utf8'));
+const code = (name) => workflow.nodes.find((n) => n.name === name).parameters.jsCode;
+const run = (name, json, nodes = {}) => new Function('$json', '$', code(name))(json, (n) => ({ first: () => ({ json: nodes[n] }) }))[0].json;
+
+// split(text) gives the model's skills for one gap or keyword, or null when it leaves it out.
+function questions({ posting, match }, split = (text) => [{ skill: text, kind: 'skill' }]) {
+  const input = { posting, match, cv, session_id: 's' };
+  const collected = run('Collect Gaps', input);
+  const items = collected.items.map((i) => ({ id: i.id, skills: split(i.text) })).filter((i) => i.skills);
+  return run('Build Questions', { output: { items } }, { 'When Executed by Another Workflow': input, 'Collect Gaps': collected });
+}
+const plus = (change) => {
+  const copy = structuredClone(full);
+  change(copy);
+  return copy;
+};
+
+test('nothing is asked when the CV covers everything (C2)', () => {
+  const r = questions(full);
+  assert.deepEqual([r.missing, r.questions, r.next], [[], [], 'tailor']);
+});
+
+test('a gap that no answer can settle is listed, and nothing is asked (C2)', () => {
+  const r = questions(plus((x) => { x.posting.must_have.push("Master's degree"); x.match.gaps.push("Master's degree"); }), (skill) => [{ skill, kind: 'degree' }]);
+  assert.deepEqual([r.missing, r.next, r.not_askable], [[], 'tailor', ["Master's degree"]]);
+});
+
+test('more years with a skill the CV has is a gap, not a question', () => {
+  const gap = '8+ years of Python';
+  const r = questions(plus((x) => { x.posting.must_have.push(gap); x.match.gaps.push(gap); }), () => [{ skill: 'Python', kind: 'skill' }, { skill: '8+ years', kind: 'years' }]);
+  assert.deepEqual([r.next, r.not_askable], ['tailor', [gap]]);
+});
+
+test('anything the model leaves out is asked about (C1, C2)', () => {
+  const r = questions(plus((x) => x.posting.keywords.push('Kafka')), () => null);
+  assert.equal(r.next, 'ask');
+  assert.deepEqual(r.questions.map((q) => q.skill), ['Kafka']);
+});
+
+test('keywords match whole words, in singular and plural (C1)', () => {
+  const r = questions(plus((x) => x.posting.keywords.push('Java', 'rest apis', 'Github-Actions', 'C')));
+  assert.deepEqual(r.questions.map((q) => q.skill), ['Java', 'C']);
+});
+
+test('the company, the job title and the location are not skills', () => {
+  const r = questions(plus((x) => x.posting.keywords.push('Northwind Logistics', 'Backend Engineer', 'Rotterdam')));
+  assert.deepEqual([r.questions, r.not_askable, r.next], [[], [], 'tailor']);
+});
+
+test('a short name is not found inside a sentence', () => {
+  const base = plus((x) => x.posting.keywords.push('Go'));
+  const input = { ...base, posting: { ...base.posting } };
+  const collected = run('Collect Gaps', { ...input, cv: { ...cv, summary: 'I like to go live early.' } });
+  assert.deepEqual(collected.items.map((i) => i.text), ['Go']);
+});
