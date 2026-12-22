@@ -20,6 +20,8 @@ RUN set -eu; \
 WORKDIR /app
 COPY template.js fit.js server.js warmup.js ./
 
+# A fixed path: the files stored below must be found even when the platform changes HOME.
+ENV TECTONIC_CACHE_DIR=/home/node/.cache/tectonic
 USER node
 RUN node warmup.js
 
