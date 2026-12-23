@@ -930,7 +930,7 @@
         -20
       ],
       "parameters": {
-        "jsCode": "// Test and demo only (spec change 7). The Writer refuses to invent claims even when told to,\n// so a known false sentence is added to the draft here to show the Reviewer catching it.\nconst config = $('Config').first().json;\nconst loop = $('Writer Input').last().json;\nconst draft = $json;\nconst forced = config.writer_test_instruction && (loop.iteration === 0 || config.writer_test_every_iteration);\nif (!forced) return [{ json: draft }];\nconst paragraphs = draft.cover_letter.split('\\n\\n');\nparagraphs.splice(2, 0, config.writer_test_instruction);\nreturn [{ json: { ...draft, cover_letter: paragraphs.join('\\n\\n') } }];"
+        "jsCode": "// Test and demo only. The Writer refuses to invent claims even when told to,\n// so a known false sentence is added to the draft here to show the Reviewer catching it.\nconst config = $('Config').first().json;\nconst loop = $('Writer Input').last().json;\nconst draft = $json;\nconst forced = config.writer_test_instruction && (loop.iteration === 0 || config.writer_test_every_iteration);\nif (!forced) return [{ json: draft }];\nconst paragraphs = draft.cover_letter.split('\\n\\n');\nparagraphs.splice(2, 0, config.writer_test_instruction);\nreturn [{ json: { ...draft, cover_letter: paragraphs.join('\\n\\n') } }];"
       }
     },
     {

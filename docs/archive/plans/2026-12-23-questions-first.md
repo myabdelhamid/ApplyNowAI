@@ -10,7 +10,7 @@
 
 **Spec:** Part 1 of this file.
 
-**Status:** draft, waiting for review. Nothing is built.
+**Status:** built on 23 December 2026. Some node names differ from the plan. Archived: see [README.md](README.md).
 
 ---
 

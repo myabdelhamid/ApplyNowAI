@@ -19,7 +19,7 @@ In **EC2 → Launch instance**:
 | Setting | Value |
 | --- | --- |
 | System | Ubuntu Server 24.04 LTS, 64-bit (x86) |
-| Instance type | `t3.small` (n8n and Postgres need its 2 GB of memory) |
+| Instance type | `t3.small` (n8n, Postgres and the PDF service share its 2 GB of memory) |
 | Key pair | New, ED25519, `.pem`. You can download it only once. |
 | Security group | SSH from **My IP** only. No HTTP or HTTPS. |
 | Disk | 20 GiB, gp3 |

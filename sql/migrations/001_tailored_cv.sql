@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS cv_master (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Open CV questions of a chat: {"status": "asking" | "done", "questions": [...]}.
+-- CV questions and answers of a chat: {"status": "asking" | "answered", "questions": [...], "answers": [...], ...}.
 ALTER TABLE app_sessions ADD COLUMN IF NOT EXISTS cv jsonb;
 
 -- Finished CVs, deleted after 24 hours.

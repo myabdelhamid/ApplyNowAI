@@ -12,6 +12,7 @@ admin n8n on your laptop (port 5679) ──▶ the same Neon database
 - **Only the chat is public.** The n8n editor is turned off on Cloud Run (`N8N_DISABLE_UI=true`). You manage workflows, credentials and the profile from an admin n8n on your laptop, connected to the same database.
 - **Demo rules:** visitors use the fictional John Doe profile, `approve` stores nothing, and a daily cap counts every message from every visitor (`APPLYPILOT_DAILY_MESSAGE_LIMIT`, default `30`, per UTC day).
 - **No Google Sheet:** the public demo doesn't log applications.
+- **No PDF yet:** this setup doesn't include the `cv-renderer` service, so `Tailor my CV` replies that it couldn't make the CV. The fit, the questions, the letter and the interview prep work. `DESIGN.md` says to publish the website only once the PDF works.
 
 ## What it costs
 
@@ -85,6 +86,14 @@ It imports the workflows into Neon, deploys a new Cloud Run revision, and checks
 
 To change the daily cap, run it with `APPLYPILOT_DAILY_MESSAGE_LIMIT=50 ./deploy/cloud/deploy-cloud-run.sh`.
 
+The script doesn't update the database tables. If your Neon database is older than the newest file in `sql/migrations/`, run the migrations **before** you deploy. They are safe to run again:
+
+```bash
+set -a; . deploy/cloud/.env.cloud; set +a; for file in sql/migrations/*.sql; do docker run --rm -i -e PGPASSWORD="$DB_POSTGRESDB_PASSWORD" postgres:17 psql "host=$DB_POSTGRESDB_HOST dbname=$DB_POSTGRESDB_DATABASE user=$DB_POSTGRESDB_USER sslmode=require" -v ON_ERROR_STOP=1 < "$file"; done
+```
+
+After the first run of these migrations, run **00 Ingest Profile** in the admin n8n too.
+
 ### 4. Website (Cloudflare Pages)
 
 The website in `site/` is plain HTML with n8n's chat widget. `site/config.js` holds the chat URL that the deploy prints.
@@ -93,7 +102,7 @@ The website in `site/` is plain HTML with n8n's chat widget. `site/config.js` ho
 2. Choose this GitHub repository. Set **Project name** to `applynowai`, **Production branch** to `main`, **Framework preset** to `None`, leave **Build command** empty, and set **Build output directory** to `site`.
 3. Save and deploy. The site is at `https://applynowai.pages.dev`, and Cloudflare publishes it again on every push to `main`.
 
-To preview it locally: `python3 -m http.server 8787 --directory site`, then open http://localhost:8787.
+To preview it locally: `python3 -m http.server 8787 --directory site`, then open http://localhost:8787. Opened there, the page talks to the n8n on your own computer, not to Cloud Run, so `Tailor my CV` makes a PDF as long as your local containers run.
 
 ## Day to day
 

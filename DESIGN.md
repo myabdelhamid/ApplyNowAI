@@ -24,7 +24,7 @@ typography:
   body: { fontSize: 18px, fontWeight: 400, lineHeight: 1.5 }
   small: { fontSize: 16px, fontWeight: 400, lineHeight: 1.5 }
 
-rounded: { paper: 0, control: 6px, message: 20px }
+rounded: { paper: 0, control: 6px, message: 20px, message-field: 22px }
 ---
 
 ## Who it is for
@@ -48,7 +48,8 @@ Weighted for a landing page: polish first, then delight.
 
 - **Papers rise from the folder,** once, on load: 760ms, `cubic-bezier(.22, 1, .36, 1)`, 90ms apart. Then the highlighter marks the new CV line.
 - **The highlighter** in the letter section runs through the CV first, then the letter, when each is on screen.
-- **Presses** scale to 0.97 in 160ms. Hover colours apply only to devices with a mouse.
+- **Presses** scale to 0.97 (0.98 for the wide buttons next to the chat) in 160ms. Hover colours apply only to devices with a mouse.
+- **In the chat,** replies slide in over 220ms, and the visitor's messages and the typing dots grow out of their tail. The dots pulse in place. After 30 seconds, "Working on it…" fades in below them.
 - No motion for the answer options or for sections that scroll into view.
 - With reduced motion, everything shows its final state at once.
 
@@ -70,12 +71,12 @@ Weighted for a landing page: polish first, then delight.
 |---|---|
 | Uncertainty | The reply shows gaps and warnings. The page never promises that every letter is perfect. |
 | Source of claims | Each requirement shows the CV line behind it. |
-| Stopping a run | **Open:** the chat has no stop button, and a run takes about 2 minutes. |
+| Stopping a run | **Open:** the chat has no stop button, and a letter takes 1 to 2 minutes. |
 | Human check | The visitor reads and sends the documents. The app sends nothing to an employer. |
 | Failure | **Open:** a server that is asleep, a daily limit and a failed run don't each have their own look in the chat. |
-| Data use | "Don't paste personal data" is next to the chat. "Good to know" names Gemini and says that conversations are stored. |
+| Data use | "Don't paste personal data" is next to the chat. "Good to know" names Gemini and Tavily, and says that conversations and CV files are stored. |
 | Undo | The original CV never changes. |
 
 ## Before publishing
 
-The page presents the tailored CV as part of the demo. Publish it only when the public demo can make the PDF.
+The page presents the tailored CV as part of the demo. Publish it only when the public demo can make the PDF. **Open:** the Cloud Run setup has no PDF service yet.

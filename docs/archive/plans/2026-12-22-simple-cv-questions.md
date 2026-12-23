@@ -10,7 +10,7 @@
 
 **Spec:** Part 1 of this file. It replaces the question step (Task 3) of `2026-12-22-tailored-cv.md`. Checklist items C1, C2 and C13 there still apply.
 
-**Status:** draft, waiting for review. Nothing is built.
+**Status:** built in December 2026. The questions-first plan later changed when the questions are asked, and 41 no longer starts 42. Archived: see [README.md](README.md).
 
 ## Global Constraints
 
