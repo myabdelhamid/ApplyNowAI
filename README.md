@@ -243,7 +243,7 @@ ApplyNow AI can also run as a public demo, where anyone can try the chat as John
 - **Website:** the static page in `site/`, with the chat built in. It's made for Cloudflare Pages.
 - **Demo mode** (`APPLYPILOT_PUBLIC_DEMO=true`): `approve` stores nothing.
 - **Daily cap** (`APPLYPILOT_DAILY_MESSAGE_LIMIT=30`): limits the messages from all visitors together, which keeps the Gemini cost small.
-- **No PDF yet:** the cloud setup doesn't include the PDF service, so `Tailor my CV` can't make a file there. Everything else works.
+- **PDF service:** it runs next to n8n in the same Cloud Run service, and the internet can't reach it.
 
 Step by step, including costs and how to switch it off: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md).
 

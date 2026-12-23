@@ -10,7 +10,7 @@
 
 **Spec:** Parts 1 to 3 of this file. The tasks are in Part 4.
 
-**Status:** built in December 2026, except the PDF service on Cloud Run (Task 6), which is still open. Later plans replaced the question step (Task 3) and the order of the chat. Archived: see [README.md](README.md).
+**Status:** built in December 2026, including the Cloud Run setup for the PDF service (Task 6). Later plans replaced the question step (Task 3) and the order of the chat. Archived: see [README.md](README.md).
 
 ---
 

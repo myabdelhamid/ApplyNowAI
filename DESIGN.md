@@ -79,4 +79,4 @@ Weighted for a landing page: polish first, then delight.
 
 ## Before publishing
 
-The page presents the tailored CV as part of the demo. Publish it only when the public demo can make the PDF. **Open:** the Cloud Run setup has no PDF service yet.
+The page presents the tailored CV as part of the demo. Publish it only when the public demo can make the PDF. The Cloud Run setup includes the PDF service, so deploy it and test a PDF link first.

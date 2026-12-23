@@ -56,7 +56,7 @@ Everything can run locally in Docker for €0, except LLM API usage. It also run
 | Database | Postgres | One database for n8n data, chat memory, session state, profile and finished CVs |
 | LLM | Gemini on Vertex AI, model names configurable | Two models, set in `.env`. See [Prompts](#prompts) for which step uses which |
 | Web search | Tavily | HTTP Request tool, because n8n has no Tavily node |
-| CV as PDF | `cv-renderer`, a small Node.js service with LaTeX (Tectonic) | Own container, reachable only by n8n |
+| CV as PDF | `cv-renderer`, a small Node.js service with LaTeX (Tectonic) | Own container, reachable only by n8n, also on Cloud Run |
 | Application log | Google Sheets | One sheet, one row per posting that gets a letter |
 | UI | n8n Chat Trigger | Built-in hosted chat page. The public demo has its own page in `site/`, with n8n's chat widget |
 
@@ -376,4 +376,3 @@ Version 1 drafts and logs; it never applies, sends email, or scrapes behind logi
 
 - Run workers 11 and 12 in parallel (both depend only on step 1) by calling them as sub-workflows without waiting, then merging.
 - A daily Schedule Trigger that reads new postings from a saved job search and pre-scores them by fit.
-- Make the PDF in the public demo too, with `cv-renderer` on Cloud Run.
