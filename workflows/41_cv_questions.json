@@ -48,8 +48,8 @@
         120
       ],
       "parameters": {
-        "content": "## 3. Ask, or tailor\nAt most 10 questions. With nothing missing, 42 CV Tailor makes the CV straight away.",
-        "width": 1440,
+        "content": "## 3. Ask\nAt most 10 questions. With nothing missing, it says so.",
+        "width": 480,
         "height": 620,
         "color": 7
       }
@@ -253,90 +253,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "// Turns the checks into numbered questions, and says what the CV covers and what stays a gap.\nconst { posting, match } = $('When Executed by Another Workflow').first().json;\nconst { items } = $('Prepare').first().json;\nconst MAX_QUESTIONS = 10;\nconst PRIORITY = ['required', 'preferred', 'mentioned'];\nconst LABEL = { required: 'required', preferred: 'preferred', mentioned: 'mentioned in the posting' };\nconst checks = $json.checks.map((c) => ({ ...c, own: items.filter((i) => c.ids.includes(i.id)) }));\nconst of = (item) => checks.filter((c) => c.own.includes(item));\n// A requirement with one check goes by its whole text, a split one by its parts. 42 CV Tailor compares these.\nconst label = (c, item) => (of(item).length > 1 ? c.text : item.text);\nconst isRequirement = (i) => i.type === 'requirement';\n\nconst covered = [], partly = [], checked = [], not_askable = [];\nfor (const item of items.filter(isRequirement)) {\n  const open = of(item).filter((c) => !c.proven);\n  const known = match.matched.find((m) => m.requirement === item.text);\n  const parts = open.map((c) => label(c, item));\n  not_askable.push(...open.filter((c) => c.kind === 'skip').map((c) => label(c, item)));\n  if (!open.length) covered.push({ requirement: item.text, priority: item.priority, evidence: known?.evidence ?? [...new Set(of(item).flatMap((c) => c.proof))].join(' · ') });\n  else if (known || open.length < of(item).length) partly.push({ requirement: item.text, missing: parts });\n  if (item.gap && (!open.length || of(item).length > 1)) checked.push({ requirement: item.text, missing: parts });\n}\nconst renamed = checks.filter((c) => c.proven && !c.own.some(isRequirement)).flatMap((c) => c.own.map((i) => i.text));\n\nconst rank = (c) => Math.min(...c.own.map((i) => PRIORITY.indexOf(i.priority)));\nconst sorted = (list) => [...list].sort((a, b) => rank(a) - rank(b) || a.own[0].id - b.own[0].id);\nlet list = sorted(checks.filter((c) => !c.proven && c.kind !== 'skip'));\n// Too many: tools that the posting only mentions share one question.\nconst extra = list.filter((c) => c.kind === 'skill' && c.names.length && !c.own.some(isRequirement));\nif (list.length > MAX_QUESTIONS && extra.length > 1) {\n  const names = extra.flatMap((c) => c.names);\n  list = [...list.filter((c) => !extra.includes(c)), { kind: 'skill', names, match: 'each', need: 1, own: extra.flatMap((c) => c.own), question: 'Have you worked with any of these: ' + names.map((n) => n.name).join(', ') + '? Which ones?' }];\n}\n// Still too many: what can change the CV goes first, then one question for every requirement, then the rest.\nconst turn = (c) => (['skill', 'experience', 'certificate'].includes(c.kind) ? 0 : list.find((x) => x.own[0] === c.own[0]) === c ? 1 : 2);\nconst kept = new Set([...list].sort((a, b) => turn(a) - turn(b)).slice(0, MAX_QUESTIONS));\nconst about = (c) => c.names.map((n) => n.name).join(', ') || label(c, c.own[0]);\nconst questions = list.filter((c) => kept.has(c)).map((c, i) => {\n  const requirements = c.own.filter(isRequirement).map((item) => label(c, item));\n  const which = c.kind === 'skill' && c.match === 'one' && !/\\bwhich\\b/i.test(c.question) ? (c.need > 1 ? ' Which ones?' : ' Which one?') : '';\n  const also = Object.fromEntries(c.names.filter((n) => n.also_called?.length).map((n) => [n.name, n.also_called]));\n  return { n: i + 1, question: c.question + which, kind: c.kind, skill: about(c), names: c.names.map((n) => n.name), also, match: c.match, need: c.need, requirement: requirements[0] ?? '', requirements, priority: PRIORITY[rank(c)] };\n});\nconst not_asked = list.filter((c) => !kept.has(c)).map(about);\nconst missing = [...new Set(list.flatMap((c) => c.own.map((i) => i.text)))];\n\n// The fit score formula, on the CV matcher's result, so it equals the score in the first reply. Required counts double.\nconst weight = (texts) => texts.reduce((sum, t) => sum + ((posting.nice_to_have ?? []).includes(t) ? 1 : 2), 0);\nconst got = weight(match.matched.map((m) => m.requirement));\nconst total = got + weight(match.gaps ?? []);\nconst coverage_before = total ? Math.round((100 * got) / total) : 0;\n\nconst lines = [];\nif (covered.length) lines.push(`**Already in your CV (${covered.length} of ${items.filter(isRequirement).length} requirements):** ${covered.map((c) => c.requirement).join('; ')}`, '');\nif (partly.some((p) => !p.missing.includes(p.requirement))) lines.push(`**Partly in your CV:** ${partly.filter((p) => !p.missing.includes(p.requirement)).map((p) => p.requirement + ' (not shown: ' + p.missing.join('; ') + ')').join('; ')}`, '');\nlines.push(`**I have ${questions.length} question${questions.length === 1 ? '' : 's'}:**`, ...questions.map((q) => `${q.n}. ${q.question} (${LABEL[q.priority]})`), '');\nif (not_asked.length) lines.push(`I ask at most ${MAX_QUESTIONS} at a time, so I left these out: ${not_asked.join('; ')}.`, '');\nif (renamed.length) lines.push(`**Already in your CV under another name:** ${renamed.join(', ')}`, '');\nif (not_askable.length) lines.push(`**Gaps I can't ask about:** ${not_askable.join('; ')}`, '');\nconst example = '`1 ' + (questions.length === 1 ? '' : 'no, 2 ') + 'yes: used it at <employer> to <what you did>`';\nlines.push(`Answer like this: ${example}. The description is optional. With one, I can show it in that job. Without one, a tool only goes in your Skills section, and anything else stays off the CV. Reply \\`none\\` if every answer is no.`);\nreturn [{ json: { covered, checked, partly, questions, missing, not_askable, not_asked, next: questions.length ? 'ask' : 'tailor', coverage_before, reply: questions.length ? lines.join('\\n') : '' } }];"
-      }
-    },
-    {
-      "id": "nothing",
-      "name": "Nothing Missing?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1060,
-        300
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "nothing",
-              "leftValue": "={{ $json.next === 'tailor' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "tailor-input",
-      "name": "Tailor Input",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1300,
-        200
-      ],
-      "parameters": {
-        "jsCode": "// No questions and no message: nothing was missing.\nconst { posting, match, cv, session_id } = $('When Executed by Another Workflow').first().json;\nreturn [{ json: { posting, match, cv, session_id, questions: [], message: '', not_askable: $json.not_askable, not_asked: [], checked: $json.checked } }];"
-      }
-    },
-    {
-      "id": "tailor",
-      "name": "Run CV Tailor",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1520,
-        200
-      ],
-      "parameters": {
-        "source": "database",
-        "workflowId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "apCvTailor000000"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {}
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "result",
-      "name": "Questions Result",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1760,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// The questions, or the finished CV with its own reply.\nconst asked = $('Build Questions').first().json;\nconst result = $('Run CV Tailor').isExecuted ? $('Run CV Tailor').first().json : null;\nreturn [{ json: result ? { ...asked, result, reply: result.reply } : asked }];"
+        "jsCode": "// Turns the checks into numbered questions, and says what the CV covers and what stays a gap.\nconst { posting, match } = $('When Executed by Another Workflow').first().json;\nconst { items } = $('Prepare').first().json;\nconst MAX_QUESTIONS = 10;\nconst PRIORITY = ['required', 'preferred', 'mentioned'];\nconst LABEL = { required: 'required', preferred: 'preferred', mentioned: 'mentioned in the posting' };\nconst checks = $json.checks.map((c) => ({ ...c, own: items.filter((i) => c.ids.includes(i.id)) }));\nconst of = (item) => checks.filter((c) => c.own.includes(item));\n// A requirement with one check goes by its whole text, a split one by its parts. 42 CV Tailor compares these.\nconst label = (c, item) => (of(item).length > 1 ? c.text : item.text);\nconst isRequirement = (i) => i.type === 'requirement';\n\nconst covered = [], partly = [], checked = [], not_askable = [];\nfor (const item of items.filter(isRequirement)) {\n  const open = of(item).filter((c) => !c.proven);\n  const known = match.matched.find((m) => m.requirement === item.text);\n  const parts = open.map((c) => label(c, item));\n  not_askable.push(...open.filter((c) => c.kind === 'skip').map((c) => label(c, item)));\n  if (!open.length) covered.push({ requirement: item.text, priority: item.priority, evidence: known?.evidence ?? [...new Set(of(item).flatMap((c) => c.proof))].join(' · ') });\n  else if (known || open.length < of(item).length) partly.push({ requirement: item.text, missing: parts });\n  if (item.gap && (!open.length || of(item).length > 1)) checked.push({ requirement: item.text, missing: parts });\n}\nconst renamed = checks.filter((c) => c.proven && !c.own.some(isRequirement)).flatMap((c) => c.own.map((i) => i.text));\n\nconst rank = (c) => Math.min(...c.own.map((i) => PRIORITY.indexOf(i.priority)));\nconst sorted = (list) => [...list].sort((a, b) => rank(a) - rank(b) || a.own[0].id - b.own[0].id);\nlet list = sorted(checks.filter((c) => !c.proven && c.kind !== 'skip'));\n// Too many: tools that the posting only mentions share one question.\nconst extra = list.filter((c) => c.kind === 'skill' && c.names.length && !c.own.some(isRequirement));\nif (list.length > MAX_QUESTIONS && extra.length > 1) {\n  const names = extra.flatMap((c) => c.names);\n  list = [...list.filter((c) => !extra.includes(c)), { kind: 'skill', names, match: 'each', need: 1, own: extra.flatMap((c) => c.own), question: 'Have you worked with any of these: ' + names.map((n) => n.name).join(', ') + '? Which ones?' }];\n}\n// Still too many: what can change the CV goes first, then one question for every requirement, then the rest.\nconst turn = (c) => (['skill', 'experience', 'certificate'].includes(c.kind) ? 0 : list.find((x) => x.own[0] === c.own[0]) === c ? 1 : 2);\nconst kept = new Set([...list].sort((a, b) => turn(a) - turn(b)).slice(0, MAX_QUESTIONS));\nconst about = (c) => c.names.map((n) => n.name).join(', ') || label(c, c.own[0]);\nconst questions = list.filter((c) => kept.has(c)).map((c, i) => {\n  const requirements = c.own.filter(isRequirement).map((item) => label(c, item));\n  const which = c.kind === 'skill' && c.match === 'one' && !/\\bwhich\\b/i.test(c.question) ? (c.need > 1 ? ' Which ones?' : ' Which one?') : '';\n  const also = Object.fromEntries(c.names.filter((n) => n.also_called?.length).map((n) => [n.name, n.also_called]));\n  return { n: i + 1, question: c.question + which, kind: c.kind, skill: about(c), names: c.names.map((n) => n.name), also, match: c.match, need: c.need, requirement: requirements[0] ?? '', requirements, priority: PRIORITY[rank(c)] };\n});\nconst not_asked = list.filter((c) => !kept.has(c)).map(about);\nconst missing = [...new Set(list.flatMap((c) => c.own.map((i) => i.text)))];\n\n// The fit score formula, on the CV matcher's result, so it equals the score in the first reply. Required counts double.\nconst weight = (texts) => texts.reduce((sum, t) => sum + ((posting.nice_to_have ?? []).includes(t) ? 1 : 2), 0);\nconst got = weight(match.matched.map((m) => m.requirement));\nconst total = got + weight(match.gaps ?? []);\nconst coverage_before = total ? Math.round((100 * got) / total) : 0;\n\nconst lines = [];\n// The fit above the questions already lists what the CV matcher found.\nconst found = covered.filter((c) => !match.matched.some((m) => m.requirement === c.requirement));\nif (found.length) lines.push(`**Also in your CV:** ${found.map((c) => c.requirement).join('; ')}`, '');\nif (partly.some((p) => !p.missing.includes(p.requirement))) lines.push(`**Partly in your CV:** ${partly.filter((p) => !p.missing.includes(p.requirement)).map((p) => p.requirement + ' (not shown: ' + p.missing.join('; ') + ')').join('; ')}`, '');\nif (!questions.length) lines.push('Your CV covers what I can ask about, so I have no questions.', '');\nelse lines.push(`**I have ${questions.length} question${questions.length === 1 ? '' : 's'}:**`, ...questions.map((q) => `${q.n}. ${q.question} (${LABEL[q.priority]})`), '');\nif (not_asked.length) lines.push(`I ask at most ${MAX_QUESTIONS} at a time, so I left these out: ${not_asked.join('; ')}.`, '');\nif (renamed.length) lines.push(`**Already in your CV under another name:** ${renamed.join(', ')}`, '');\nif (not_askable.length) lines.push(`**Gaps I can't ask about:** ${not_askable.join('; ')}`, '');\nconst example = '`1 ' + (questions.length === 1 ? '' : 'no, 2 ') + 'yes: used it at <employer> to <what you did>`';\nif (questions.length) lines.push(`Answer like this: ${example}. The description is optional. With one, I can show it in that job and in your letter. Without one, a tool only goes in your Skills section, and anything else stays off the CV. Reply \\`none\\` if every answer is no.`);\nreturn [{ json: { covered, checked, partly, questions, missing, not_askable, not_asked, next: questions.length ? 'ask' : 'none', coverage_before, reply: lines.join('\\n').trim() } }];"
       }
     }
   ],
@@ -426,57 +343,6 @@
         [
           {
             "node": "Ask Model",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Questions": {
-      "main": [
-        [
-          {
-            "node": "Nothing Missing?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Nothing Missing?": {
-      "main": [
-        [
-          {
-            "node": "Tailor Input",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Questions Result",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tailor Input": {
-      "main": [
-        [
-          {
-            "node": "Run CV Tailor",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Run CV Tailor": {
-      "main": [
-        [
-          {
-            "node": "Questions Result",
             "type": "main",
             "index": 0
           }

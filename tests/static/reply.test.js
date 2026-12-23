@@ -24,21 +24,60 @@ const answerReply = (json, outputs) => {
   const expression = node('Answer Reply').parameters.assignments.assignments[0].value.replace(/^=\{\{|\}\}$/g, '');
   return new Function('$', '$json', `return (${expression});`)(dollar(outputs), json);
 };
-const newPosting = (research) => ({ Config: { public_demo: false }, 'Build State': { plan: { steps: [] }, skipped: [], research } });
+const session = (draft) => ({ 'Load Session': { draft } });
+const change = (demo) => ({ Config: { public_demo: demo }, 'Follow-up Agent': agent, ...session({ cover_letter: 'Dear team' }) });
+
+// The first reply after a posting: the fit, then the questions.
+const HINT = 'Reply "Tailor my CV" for a one-page CV, or "Write a cover letter" for a letter with interview prep.';
+const postingReply = (asked, company = { research_available: false }, research = null, match = {}, posting = {}) => {
+  const { brief } = work(company);
+  Object.assign(brief.match, match);
+  Object.assign(brief.posting, posting);
+  return new Function('$', '$json', node('Questions Result').parameters.jsCode)(dollar({ 'Build State': { research }, 'Build Brief': { brief } }), asked)[0].json;
+};
+const asking = { next: 'ask', reply: '1. Have you worked with Kafka?', questions: [{ n: 1 }] };
+
+test('a posting gives the fit, then the questions, and no letter yet', () => {
+  const { output, cv } = postingReply(asking);
+  assert.match(output, /^## Fit[^]*\n## Questions\n\n1\. Have you worked with Kafka\?$/);
+  assert.doesNotMatch(output, /Cover letter|Tailor my CV/);
+  assert.equal(cv.status, 'asking');
+});
+
+test('the first reply names the job, because there is no letter that does', () => {
+  assert.match(postingReply(asking, undefined, null, {}, { role_title: 'Backend Engineer', company: 'Northwind' }).output, /\*\*Job:\*\* Backend Engineer at Northwind\n/);
+  assert.doesNotMatch(postingReply(asking).output, /\*\*Job:|undefined/);
+});
+
+test('without questions, both documents are offered at once', () => {
+  const { output, cv } = postingReply({ next: 'none', reply: 'I have no questions.', questions: [] });
+  assert.ok(output.endsWith(`I have no questions.\n\n${HINT}`), output);
+  assert.equal(cv.status, 'answered');
+});
+
+test('if the questions fail, the fit still arrives', () => {
+  const { output, cv } = postingReply({ error: 'timeout' });
+  assert.match(output, /^## Fit/);
+  assert.doesNotMatch(output, /## Questions|undefined/);
+  assert.ok(output.endsWith(HINT));
+  assert.equal(cv, null);
+});
+
+test('a profile that is not loaded is said in the first reply', () => {
+  assert.match(postingReply(asking, undefined, null, { warning: 'Profile not loaded, run 00 Ingest Profile' }).output, /Profile not loaded/);
+});
 
 test('company research links its sources', () => {
   const sources = ['https://about.example.com/company', 'https://news.example.org/a_(b)'];
-  const reply = buildReply(work({ research_available: true, summary: 'Makes things.' }), newPosting({ research_available: true, sources }));
-  assert.match(reply, /\*\*Company:\*\* Makes things\./);
-  assert.match(reply, /Sources: \[about\.example\.com\]\(https:\/\/about\.example\.com\/company\), \[news\.example\.org\]\(https:\/\/news\.example\.org\/a_%28b%29\)/);
+  const { output } = postingReply(asking, { research_available: true, summary: 'Makes things.' }, { sources });
+  assert.match(output, /\*\*Company:\*\* Makes things\./);
+  assert.match(output, /Sources: \[about\.example\.com\]\(https:\/\/about\.example\.com\/company\), \[news\.example\.org\]\(https:\/\/news\.example\.org\/a_%28b%29\)/);
 });
 
-test('no research shows no sources', () => {
-  assert.doesNotMatch(buildReply(work({ research_available: false }), newPosting(null)), /Sources:/);
-});
+test('no research shows no sources', () => assert.doesNotMatch(postingReply(asking).output, /Sources:/));
 
 for (const [name, run] of [
-  ['revision', (demo) => buildReply(work({ research_available: false }), { Config: { public_demo: demo }, 'Follow-up Agent': agent })],
+  ['revision', (demo) => buildReply(work({ research_available: false }), change(demo))],
   ['answer', (demo) => answerReply(agent, { Config: { public_demo: demo } })],
 ]) {
   test(`${name}: demo visitors aren't told to edit files`, () => {
@@ -57,20 +96,27 @@ const full = (letter, config = {}, extra = {}, posting = {}) => {
   const w = work({ research_available: false });
   w.brief.posting = { nice_to_have: [], role_title: 'Backend Engineer (Python)', ...posting };
   w.draft.cover_letter = letter;
-  return buildReply({ ...w, ...extra }, { ...newPosting(null), Config: { public_demo: false, ...config } });
+  return buildReply({ ...w, ...extra }, { ...session(null), Config: { public_demo: false, ...config } });
 };
 const LETTER = 'Dear Hiring Team,\n\nI built 12 REST APIs.\n\nKind regards,\nJohn Doe';
 
-test('the reply starts with the fit, not with how the agents worked', () => {
+test('the reply to a first letter starts with the letter, not with how the agents worked', () => {
   const reply = full(LETTER, {}, { history: [['invented claim'], []], iteration: 1 });
-  assert.match(reply, /^## Fit/);
-  assert.doesNotMatch(reply, /How I worked|\*\*Plan\*\*|Review:|Scores:|Caught and removed/);
+  assert.match(reply, /^## Cover letter/);
+  assert.match(reply, /Reply "Tailor my CV" to get a one-page CV for this job\.$/);
+  assert.doesNotMatch(reply, /## Fit|What I changed|How I worked|\*\*Plan\*\*|Review:|Scores:|Caught and removed/);
 });
 
 test('a revision shows no review scores either', () => {
-  const reply = buildReply(work({ research_available: false }), { Config: { public_demo: false }, 'Follow-up Agent': agent });
+  const reply = buildReply(work({ research_available: false }), change(false));
   assert.match(reply, /^## What I changed/);
   assert.doesNotMatch(reply, /Review:|Scores:/);
+});
+
+test('a first letter asked for in other words is not called a change', () => {
+  const reply = buildReply(work({ research_available: false }), { ...change(false), ...session(null) });
+  assert.doesNotMatch(reply, /What I changed/);
+  assert.match(reply, /\*\*Not added:\*\*/);
 });
 
 test('a letter that failed the review still gets its warnings', () => {

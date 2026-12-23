@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chat, newSessionId, runWorkflow, withEnv } = require('./helpers/n8n');
+const { chat, letterRun, newSessionId, runWorkflow, withEnv } = require('./helpers/n8n');
 
 // CI has no Google Sheet: its credential needs a person to sign in with Google.
 const skip = process.env.APPLYPILOT_NO_SHEET ? 'no Google Sheet (APPLYPILOT_NO_SHEET is set)' : false;
@@ -32,17 +32,21 @@ test('logs a row', { skip }, async () => {
   assert.match(String(row.Date), /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test('a posting run logs one row, and a follow-up adds none', { skip }, async () => {
+test('the first letter logs one row, and later ones add none', { skip }, async () => {
   const session = newSessionId();
   await chat(posting('en_engineer.txt'), session);
-  assert.equal((await rowsFor(session)).length, 1, 'posting run did not log one row');
+  assert.equal((await rowsFor(session)).length, 0, 'logged before there was a letter');
+  await chat('none', session);
+  await chat('Write a cover letter', session);
+  assert.equal((await rowsFor(session)).length, 1, 'the first letter did not log one row');
   await chat('Make it shorter', session);
+  await chat('Write a cover letter', session);
   assert.equal((await rowsFor(session)).length, 1, 'follow-up added a row');
 });
 
 test("sheet failure doesn't lose the result", { skip }, async () => {
   const session = newSessionId();
-  const reply = await withEnv({ APPLYPILOT_SHEET_ID: 'bad-sheet-id-for-test' }, () => chat(posting('en_engineer.txt'), session));
+  const reply = await withEnv({ APPLYPILOT_SHEET_ID: 'bad-sheet-id-for-test' }, () => letterRun(posting('en_engineer.txt'), session));
   assert.match(reply, /## Cover letter/);
   assert.equal((await rowsFor(session)).length, 0);
 });

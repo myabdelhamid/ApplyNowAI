@@ -1,4 +1,4 @@
-// How the chat tells "Tailor my CV" and answers apart from postings and follow-ups, and the download link's rules.
+// How the chat tells "Tailor my CV", "Write a cover letter" and answers apart from postings and follow-ups, and the download link's rules.
 // Runs the code of 01 Main Orchestrator and 43 CV File without n8n.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -95,13 +95,68 @@ test('"Tailor my CV" also works in quotes, as the reply prints it, and with smal
   for (const m of ['"Tailor my CV"', '“Tailor my CV”.', 'Tailor my CV please', 'tailor cv', 'Tailor my CV for this job']) assert.equal(typeOf(m), 'tailor_cv', m);
 });
 
-test('what a yes can not settle stays with the open questions, and a very long answer is cut', () => {
-  const asked = { next: 'ask', reply: 'x', questions: [question(1, 'Kafka')], not_asked: [], not_askable: [], still_open: ['A degree and Kafka'], checked: [{ requirement: 'Linux', missing: [] }] };
-  const { cv } = run(main, 'CV Result', asked, { 'Resolve Type': { cv: null } });
-  assert.deepEqual(cv.still_open, ['A degree and Kafka']);
-  const sent = run(main, 'CV Tailor Input', { brief: { posting: {}, match: {} }, cv_master: {} }, { 'Resolve Type': { cv, chatInput: 'x'.repeat(20000) }, 'Chat Trigger': { sessionId: 's' } });
-  assert.deepEqual(sent.checked, asked.checked);
-  assert.deepEqual([sent.still_open, sent.message.length], [['A degree and Kafka'], 12000]);
+const load41 = { next: 'ask', reply: 'x', questions: [question(1, 'Kafka')], not_asked: [], not_askable: [], still_open: ['A degree and Kafka'], checked: [{ requirement: 'Linux', missing: [] }] };
+
+test('the questions of 41 stay with the chat, and a very long answer is cut', () => {
+  const { cv } = run(main, 'Questions Result', load41);
+  assert.deepEqual([cv.status, cv.still_open, cv.answers], ['asking', ['A degree and Kafka'], []]);
+  const sent = run(main, 'CV Answers Input', { brief: { match: {} }, cv_master: {} }, { 'Resolve Type': { cv, chatInput: 'x'.repeat(20000) } });
+  assert.deepEqual([sent.checked, sent.still_open, sent.message.length], [load41.checked, ['A degree and Kafka'], 12000]);
+});
+
+test('"Write a cover letter" is recognised, and only as the whole message', () => {
+  for (const m of ['Write a cover letter', 'write my cover letter.', 'Please create a cover letter', '"Write a cover letter"', 'Cover letter please', 'Write me a cover letter for this job']) {
+    assert.equal(typeOf(m), 'write_letter', m);
+    assert.equal(typeOf(m, open('Kafka')), 'write_letter', m);
+  }
+  for (const m of ['Can you write me a cover letter in German?', 'Is the cover letter final?']) assert.equal(typeOf(m), 'follow_up', m);
+});
+
+test('the CV and the letter wait for the answers', () => {
+  const step = (type, cv, cv_master = {}) => run(main, 'Next Step', { cv_master }, { 'Resolve Type': { type, cv } }).step;
+  const answered = { status: 'answered' };
+  const old = { status: 'done', questions: [] };
+  for (const type of ['tailor_cv', 'write_letter']) {
+    assert.equal(step(type, open('Kafka')), 'still_open');
+    assert.equal(step(type, null), 'ask');
+  }
+  for (const cv of [answered, old]) assert.deepEqual([step('tailor_cv', cv), step('write_letter', cv)], ['tailor', 'letter']);
+  assert.equal(step('cv_answers', open('Kafka')), 'answers');
+  for (const cv of [null, answered, open('Kafka')]) assert.equal(step('follow_up', cv), 'follow_up');
+  assert.deepEqual(['tailor_cv', 'cv_answers', 'write_letter', 'follow_up'].map((t) => step(t, null, null)), ['not_loaded', 'not_loaded', 'letter', 'follow_up']);
+});
+
+test('answers are saved for the CV and for the letter', () => {
+  const cv = open('Kafka');
+  const nodes = { 'Load Session': { brief: { match: { gaps: ['Kafka'] } } }, 'Resolve Type': { cv } };
+  const for_letter = { confirmed: [{ requirement: 'Kafka', quote: 'q' }], gaps: [] };
+  const ok = run(main, 'Answers Result', { status: 'ok', answers: [{ n: 1, has: true }], note: 'Cut at 300.', for_letter }, nodes);
+  assert.deepEqual([ok.cv.status, ok.cv.questions, ok.cv.answers], ['answered', cv.questions, [{ n: 1, has: true }]]);
+  // The match stays as it was: 42 needs it for the coverage.
+  assert.deepEqual(ok.brief, { match: { gaps: ['Kafka'] }, answers: for_letter });
+  assert.match(ok.output, /^Cut at 300\.\n\nThanks, I saved your answers\. Reply "Tailor my CV"[^]*"Write a cover letter"/);
+  for (const failed of [{ status: 'unclear', reply: 'again?' }, { error: 'x' }]) {
+    const r = run(main, 'Answers Result', failed, nodes);
+    assert.deepEqual([r.cv, r.brief], [cv, nodes['Load Session'].brief]);
+    assert.ok(r.output);
+  }
+});
+
+test('a chat from before the saved answers can still make its CV', () => {
+  const sent = run(main, 'CV Tailor Input', { brief: {}, cv_master: {} }, { 'Resolve Type': { cv: { status: 'done', questions: [] } }, 'Chat Trigger': { sessionId: 's' } });
+  assert.deepEqual([sent.questions, sent.answers, sent.note], [[], [], '']);
+});
+
+test('open questions are shown again, with the way to skip them', () => {
+  const value = main.nodes.find((n) => n.name === 'Questions Still Open').parameters.assignments.assignments[0].value.replace(/^=\{\{|\}\}$/g, '');
+  const reply = new Function('$', `return (${value});`)(() => ({ first: () => ({ json: { cv: open('Kafka', 'Go') } }) }));
+  assert.match(reply, /`none`[^]*1\. Have you worked with Kafka\?\n2\. Have you worked with Go\?/);
+});
+
+test('the agent works without a letter, and knows the confirmed answers', () => {
+  const brief = { posting: {}, match: { matched: [], gaps: ['Kafka', 'Go'] }, answers: { confirmed: [{ requirement: 'Kafka', quote: 'q' }], gaps: ['Go'] } };
+  const context = JSON.parse(run(main, 'Follow-up Context', { brief, draft: null, review: null }).context);
+  assert.deepEqual([context.cover_letter, context.review, context.gaps, context.confirmed_answers.length], [null, null, ['Go'], 1]);
 });
 
 test('a long row of digits does not hold up the chat', () => {

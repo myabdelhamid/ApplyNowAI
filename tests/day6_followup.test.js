@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chat, newSessionId, sql, sqlRun } = require('./helpers/n8n');
+const { chat, letterRun, newSessionId, sql, sqlRun } = require('./helpers/n8n');
 
 const posting = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', 'postings', name), 'utf8');
 const section = (reply, heading) => reply.split(/\n(?=## )/).find((s) => s.startsWith(`## ${heading}`)) ?? '';
@@ -18,14 +18,14 @@ const analyzerRuns = () => runsOf('apWorkerAnalyz10');
 let template;
 test.before(async () => {
   template = newSessionId();
-  await chat(posting('en_engineer.txt'), template);
+  await letterRun(posting('en_engineer.txt'), template);
   assert.ok((await session(template))?.draft?.cover_letter, 'setup run saved no draft');
 });
 
 async function setupRun() {
   const id = newSessionId();
-  await sqlRun(`insert into app_sessions (session_id, posting_url, brief, draft, review, revisions, review_history, approved_at, updated_at)
-    select ${q(id)}, posting_url, brief, draft, review, revisions, review_history, null, now() from app_sessions where session_id = ${q(template)}`);
+  await sqlRun(`insert into app_sessions (session_id, posting_url, brief, draft, review, revisions, review_history, approved_at, cv, updated_at)
+    select ${q(id)}, posting_url, brief, draft, review, revisions, review_history, null, cv, now() from app_sessions where session_id = ${q(template)}`);
   return id;
 }
 
@@ -115,4 +115,14 @@ test('approve is blocked by flags', async () => {
 test('follow-up with no draft', async () => {
   const reply = await chat('make it shorter', newSessionId());
   assert.match(reply, /posting/i);
+});
+
+test('before the first letter, questions are answered and approve says what to do', async () => {
+  const id = await setupRun();
+  await sqlRun(`update app_sessions set draft = null, review = null where session_id = ${q(id)}`);
+  assert.match(await chat('What was my fit score?', id), new RegExp(String((await session(id)).brief.match.fit_score)));
+  assert.match(await chat('approve', id), /no letter in this chat yet/);
+  const german = await chat('Can you write me a cover letter in German?', id);
+  assert.match(section(german, 'Cover letter'), /Sehr geehrte|Mit freundlichen/);
+  assert.doesNotMatch(german, /What I changed/);
 });

@@ -55,7 +55,7 @@ async function score({ name, input }) {
       other_names: (r.reply.match(/another name:\*\* (.*)/)?.[1] ?? '').split(', ').filter(Boolean),
     };
     const { verdicts } = await twice(() => runWorkflow('apQuestionJudge0', { job: about, items: items.map(({ id, type, text }) => ({ id, type, text })), cv: cv_lines, result }));
-    return { name, seconds, asked: r.questions.length, tailored: r.next === 'tailor', result, items: items.map((i) => ({ ...i, ...(verdicts.find((v) => v.id === i.id) ?? { verdict: 'ungraded', why: '' }) })) };
+    return { name, seconds, asked: r.questions.length, tailored: r.next === 'none', result, items: items.map((i) => ({ ...i, ...(verdicts.find((v) => v.id === i.id) ?? { verdict: 'ungraded', why: '' }) })) };
   } catch (error) {
     return { name, failed: error.message.slice(0, 200), items: items.map((i) => ({ ...i, verdict: 'lost', why: 'the run failed' })) };
   }

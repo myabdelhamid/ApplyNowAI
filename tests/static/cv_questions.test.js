@@ -186,14 +186,14 @@ test('above 10, a moved keyword joins the shared question', () => {
 test('a keyword in the CV is never sent, one under another name is named', () => {
   const r = ask({ keywords: ['Python', 'redis', 'Postgres'] }, [proven(1, 'Postgres')]);
   assert.deepEqual(r.items.map((i) => i.text), ['Postgres']);
-  assert.equal(r.next, 'tailor');
+  assert.equal(r.next, 'none');
   const asked = ask({ keywords: ['Postgres', 'Kafka'] }, [proven(1, 'Postgres'), asks(2, 'Kafka')]);
   assert.match(asked.reply, /another name:\*\* Postgres/);
 });
 
 test('a requirement that no answer can settle is a gap, such a keyword is dropped', () => {
   const r = ask({ required: ["Master's degree"], keywords: ['Free lunch'] }, [check({ ids: [1], text: "Master's degree", kind: 'skip', question: '' }), check({ ids: [2], text: 'Free lunch', kind: 'skip', question: '' })]);
-  assert.deepEqual([r.not_askable, r.next, r.questions, r.covered], [["Master's degree"], 'tailor', [], []]);
+  assert.deepEqual([r.not_askable, r.next, r.questions, r.covered], [["Master's degree"], 'none', [], []]);
 });
 
 test('above 10, the tools that are only mentioned share one question', () => {
@@ -241,7 +241,9 @@ test('other names travel with the question', () => {
 
 test('nothing missing means no questions (C2), and the score is the first one', () => {
   const r = ask({ required: ['Knows Redis', 'Knows Go'], matched: ['Knows Redis'] }, [proven(1, 'Knows Redis'), proven(2, 'Knows Go')]);
-  assert.deepEqual([r.next, r.missing, r.coverage_before], ['tailor', [], 50]);
+  assert.deepEqual([r.next, r.missing, r.coverage_before], ['none', [], 50]);
+  // The CV matcher missed Go. Redis is already in the fit above the questions.
+  assert.equal(r.reply, '**Also in your CV:** Knows Go\n\nYour CV covers what I can ask about, so I have no questions.');
 });
 
 test('unknown IDs are ignored', () => {
@@ -264,7 +266,7 @@ test('one model call, one retry, then the questions', () => {
   assert.deepEqual(next('Check Answer'), ['Try Again?']);
   assert.deepEqual([next('Try Again?'), next('Try Again?', 1)], [['Retry Input'], ['Build Questions']]);
   assert.deepEqual(next('Retry Input'), ['Ask Model']);
-  assert.deepEqual(next('Build Questions'), ['Nothing Missing?']);
+  assert.equal(workflow.connections['Build Questions'], undefined);
   const model = workflow.nodes.find((n) => n.name === 'Ask Model');
   assert.deepEqual([model.retryOnFail, model.onError], [true, 'continueRegularOutput']);
 });

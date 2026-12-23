@@ -77,13 +77,10 @@ describe('questions', { concurrency: 4 }, () => {
     assert.equal(preferred.questions[0].priority, 'preferred');
   });
 
-  test('when nothing is missing, the CV is made straight away (C2)', async () => {
+  test('when nothing is missing, it says so (C2)', async () => {
     const r = await ask(full);
-    assert.deepEqual([r.next, r.questions, r.missing], ['tailor', [], []]);
-    assert.equal(r.result.status, 'done', JSON.stringify(r.result));
-    assert.match(r.result.file_id, /^[0-9a-f-]{36}$/);
-    assert.equal(r.reply, r.result.reply);
-    assert.doesNotMatch(r.reply, /I have \d+ question/);
+    assert.deepEqual([r.next, r.questions, r.missing], ['none', [], []]);
+    assert.match(r.reply, /I have no questions/);
   });
 
   test('a gap is asked about even when its word is in the CV (C2)', async () => {

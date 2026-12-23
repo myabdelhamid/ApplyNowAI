@@ -28,6 +28,14 @@ async function chat(message, sessionId) {
   return JSON.parse(res.text).output;
 }
 
+// A posting, the answers to its questions, then the first letter. Returns the reply with the letter.
+// When the posting leaves nothing to ask, "none" is an ordinary message and changes nothing.
+async function letterRun(posting, sessionId, answers = 'none') {
+  await chat(posting, sessionId);
+  await chat(answers, sessionId);
+  return chat('Write a cover letter', sessionId);
+}
+
 // Runs a sub-workflow through the test-only harness workflow.
 async function runWorkflow(workflowId, input) {
   const res = await post('/webhook/test-harness', { workflowId, input });
@@ -85,4 +93,4 @@ async function withEnv(vars, fn) {
   }
 }
 
-module.exports = { chat, runWorkflow, sql, sqlRun, newSessionId, withEnv };
+module.exports = { letterRun, chat, runWorkflow, sql, sqlRun, newSessionId, withEnv };
