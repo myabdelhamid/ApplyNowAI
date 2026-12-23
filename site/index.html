@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ApplyNow AI: cover letters that only say what your CV can prove</title>
-  <meta name="description" content="An AI agent built in n8n. Paste a job posting and get a fit score, a cover letter where every claim traces back to your CV, a second AI's review, and interview prep.">
+  <title>ApplyNow AI: a CV, cover letter and interview prep for one job</title>
+  <meta name="description" content="Paste a job posting and get a fit score, a one-page CV, a cover letter and interview prep, based on your CV and your answers. Try the demo with a fictional candidate.">
+  <meta name="theme-color" content="#dde6e0">
+  <link rel="preload" href="familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="font.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat@2.6.4/dist/style.css">
   <link rel="stylesheet" href="site.css">
@@ -15,148 +17,239 @@
   <header class="top">
     <a class="brand" href="/" rel="home">ApplyNow AI</a>
     <nav aria-label="Main">
-      <a href="#try">Try it</a>
-      <a href="#how">How it works</a>
+      <a class="wide" href="#fit">Example</a>
+      <a class="wide" href="#questions-title">Good to know</a>
+      <a href="#try">Try the demo</a>
     </nav>
   </header>
 
   <main>
     <section class="opening">
       <div class="pitch">
-        <h1 class="ts-title">Cover letters that only say what your CV can prove</h1>
-        <p>Paste a job posting. ApplyNow AI scores how well you fit, writes the letter from your own CV, has a second AI check every claim, and prepares you for the interview.</p>
-        <div class="actions">
-          <a class="button" href="#try">Try the demo</a>
-        </div>
+        <h1 class="ts-title">Turn one job posting into a complete application</h1>
+        <p>Get a fit score, a one-page CV, a cover letter and interview prep, based on your CV and your answers.</p>
+        <a class="button" href="#try">Try the demo</a>
+        <p class="limit">The demo uses the CV of John Doe, a fictional engineer.</p>
       </div>
 
-      <figure class="trace" aria-labelledby="trace-caption">
-        <div class="sheet">
-          <p class="from">Job posting</p>
-          <p>Strong SQL skills, ideally <mark>PostgreSQL</mark> (required)</p>
+      <div class="folder">
+        <div class="papers" aria-hidden="true">
+          <div class="paper prep-page">
+            <p><strong>Likely questions</strong></p>
+            <p>How do you approach designing and maintaining REST APIs in Python?</p>
+            <p>How have you approached diagnosing and optimizing slow SQL queries in PostgreSQL?</p>
+          </div>
+          <div class="paper letter-page">
+            <p>Dear Hiring Team,</p>
+            <p>I am a backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies.</p>
+            <p>Regarding database engineering, I designed the PostgreSQL schema for a new pricing service.</p>
+          </div>
+          <div class="paper cv-page">
+            <img src="john-doe-cv.svg" alt="" width="595" height="842">
+            <span class="ink new-line"></span>
+          </div>
         </div>
-        <div class="sheet">
-          <p class="from">John’s CV</p>
-          <p>Designed the <mark>PostgreSQL</mark> schema for the new pricing service and cut the slowest report query <mark>from 40 seconds to 2 seconds</mark> with indexes and query rewrites.</p>
+        <nav class="cover" aria-label="What is in the application">
+          <p>Backend Engineer, Northwind Logistics</p>
+          <ul>
+            <li><a href="#fit">Fit score</a></li>
+            <li><a href="#cv">One-page CV</a></li>
+            <li><a href="#letter">Cover letter</a></li>
+            <li><a href="#prep">Interview prep</a></li>
+          </ul>
+        </nav>
+      </div>
+    </section>
+
+    <section class="fit" id="fit" aria-labelledby="fit-title">
+      <div class="intro">
+        <h2 id="fit-title">See how well you fit before you apply</h2>
+        <p>ApplyNow AI checks every requirement in the posting against your CV. Open one to see the line it found.</p>
+        <p class="score" id="score"><strong>John’s fit score is 60 out of 100.</strong> Required points count double.</p>
+        <div class="points" role="img" aria-label="Python, SQL and REST APIs are covered, 2 points each. Kubernetes is missing, 2 points. Kafka and Terraform are missing, 1 point each. 6 of 10 points.">
+          <span class="two has">Python</span><span class="two has">SQL</span><span class="two has">REST APIs</span><span class="two">Kubernetes</span><span>Kafka</span><span>Terraform</span>
         </div>
-        <div class="sheet">
-          <p class="from">The letter it wrote</p>
-          <p>When I designed the <mark>PostgreSQL</mark> schema for a new pricing service and cut our slowest report query <mark>from 40 seconds to 2 seconds</mark>, it proved how directly database tuning impacts operational workflows.</p>
+        <p class="key">6 of 10 points. Yellow is in his CV, red is missing.</p>
+      </div>
+
+      <div class="posting">
+        <h3>Backend Engineer (Python)</h3>
+        <p class="where">Northwind Logistics, a made-up company in Rotterdam</p>
+        <h4>Required</h4>
+        <details name="requirement" open>
+          <summary><mark>3+ years of professional Python experience</mark></summary>
+          <p>From John’s CV: “Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies.”</p>
+        </details>
+        <details name="requirement">
+          <summary><mark>Strong SQL skills, ideally PostgreSQL</mark></summary>
+          <p>From John’s CV: “Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.”</p>
+        </details>
+        <details name="requirement">
+          <summary><mark>Experience designing REST APIs</mark></summary>
+          <p>From John’s CV: “Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day.”</p>
+        </details>
+        <details name="requirement">
+          <summary><span class="missing">Hands-on experience running services on Kubernetes</span></summary>
+          <p>Not in John’s CV. ApplyNow AI lists it as a gap and asks him about it before it makes the new CV.</p>
+        </details>
+        <h4>Nice to have</h4>
+        <details name="requirement">
+          <summary><span class="missing">Experience with Kafka</span></summary>
+          <p>Not in John’s CV, but he has used it. His answer below adds it.</p>
+        </details>
+        <details name="requirement">
+          <summary><span class="missing">Familiarity with Terraform</span></summary>
+          <p>Not in John’s CV. He knows it, so his answer adds it to his skills.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="asks" aria-labelledby="asks-title">
+      <h2 id="asks-title">It asks about what your CV leaves out</h2>
+      <p class="lead">People forget to write things down. Your answer decides what goes into the new CV. Change John’s answer to see the difference.</p>
+      <div class="exchange">
+        <fieldset>
+          <legend>Have you worked with Kafka?</legend>
+          <label><input type="radio" name="kafka" value="example" checked> <span>Yes, used it at Cargoline to send tracking events</span></label>
+          <label><input type="radio" name="kafka" value="yes"> <span>Yes</span></label>
+          <label><input type="radio" name="kafka" value="no"> <span>No</span></label>
+        </fieldset>
+        <div class="excerpt" aria-live="polite">
+          <p class="job"><strong>Backend Engineer</strong>, Cargoline B.V. (fictional)</p>
+          <ul>
+            <li>Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites.</li>
+            <li data-when="example"><mark>Sent tracking events with Kafka.</mark></li>
+            <li>Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.</li>
+          </ul>
+          <p class="skills"><strong>Data:</strong> PostgreSQL, <span data-when="example yes"><mark>Kafka</mark>, </span>Redis</p>
+          <p class="outcome">
+            <span data-when="example">With an example, Kafka appears in the job where he used it.</span>
+            <span data-when="yes" hidden>Without an example, Kafka only goes in his skills.</span>
+            <span data-when="no" hidden>Kafka stays out of the CV and remains a gap.</span>
+          </p>
         </div>
-        <figcaption id="trace-caption">From a real run on a sample posting. Each claim in the letter goes back to a line in the CV.</figcaption>
+      </div>
+    </section>
+
+    <section class="cv" id="cv" aria-labelledby="cv-title">
+      <figure>
+        <div class="page">
+          <img src="john-doe-cv.svg" alt="John Doe’s finished CV on one page: summary, two jobs, two projects, skills, education, certifications and languages." width="595" height="842" loading="lazy">
+          <span class="ink new-line"></span>
+          <span class="ink new-skill"></span>
+          <span class="ink new-tool"></span>
+        </div>
       </figure>
+      <div class="notes">
+        <h2 id="cv-title">Get a one-page CV for this job</h2>
+        <p>This is the PDF John got. It covers 80% of the requirements, up from 60%.</p>
+        <dl>
+          <div><dt>Added</dt><dd>Kafka and Terraform, from his answers.</dd></div>
+          <div><dt>Left out</dt><dd>JavaScript and AWS basics, which this job doesn’t ask for.</dd></div>
+          <div><dt>Still missing</dt><dd>Kubernetes. John said no, so the CV doesn’t mention it.</dd></div>
+        </dl>
+        <p>You also get the LaTeX file to edit. Your original CV doesn’t change.</p>
+        <a class="button quiet" href="john-doe-cv.pdf">Open John’s CV (PDF)</a>
+      </div>
+    </section>
+
+    <section class="letter" id="letter" aria-labelledby="letter-title">
+      <div class="head">
+        <h2 id="letter-title">Send a letter you can stand behind</h2>
+        <p>A second AI checks each claim against the CV. If a problem is still there after two rewrites, you see a warning.</p>
+      </div>
+      <div class="trace">
+        <div class="sheet source">
+          <h3>John’s CV</h3>
+          <p>Designed the <mark>PostgreSQL schema</mark> for the new pricing service and cut the slowest report query <mark>from 40 seconds to 2 seconds</mark> with indexes and query rewrites.</p>
+          <p>Wrote data migration scripts in SQL and moved <mark>5 years of order history</mark> to a new schema without downtime.</p>
+        </div>
+        <div class="sheet written">
+          <h3>Part of his letter</h3>
+          <p>Regarding database engineering, I designed the <mark>PostgreSQL schema</mark> for a new pricing service and cut the slowest report query <mark>from 40 seconds to 2 seconds</mark> with indexes and query rewrites. In addition, I wrote data migration scripts in SQL and moved <mark>5 years of order history</mark> to a new schema without downtime.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="prep" id="prep" aria-labelledby="prep-title">
+      <h2 id="prep-title">Practise the questions they may ask</h2>
+      <div class="columns">
+        <div class="likely">
+          <h3>Likely questions, with talking points</h3>
+          <details name="question" open>
+            <summary>This position involves running services on Kubernetes with the platform team. How will you address your lack of hands-on Kubernetes experience?</summary>
+            <ul>
+              <li>Acknowledge the gap in hands-on experience running services on Kubernetes.</li>
+              <li>Study Kubernetes concepts, pod management, and deployment specs through official tutorials and local cluster practice.</li>
+              <li>Partner with the platform team to understand Northwind Logistics’ existing cluster setup and deployment pipelines.</li>
+            </ul>
+          </details>
+          <details name="question">
+            <summary>How have you approached diagnosing and optimizing slow SQL queries in PostgreSQL?</summary>
+            <ul>
+              <li>Designed the PostgreSQL schema for a new pricing service.</li>
+              <li>Cut the slowest report query from 40 seconds to 2 seconds using indexes and query rewrites.</li>
+            </ul>
+          </details>
+          <details name="question">
+            <summary>Can you describe your experience executing database schema migrations?</summary>
+            <ul>
+              <li>Wrote data migration scripts in SQL.</li>
+              <li>Moved 5 years of order history to a new schema without downtime.</li>
+            </ul>
+          </details>
+          <p class="more">John got five questions. These are three of them.</p>
+        </div>
+        <div class="to-ask">
+          <h3>Questions John can ask</h3>
+          <ul>
+            <li>How is responsibility divided between the backend engineering team and the platform team when deploying and operating services on Kubernetes?</li>
+            <li>What are the main latency and throughput expectations for the dispatch platform REST APIs?</li>
+            <li>What does the current database migration and schema review process look like for your PostgreSQL databases?</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section class="try" id="try" aria-labelledby="try-title">
       <div class="intro">
         <h2 id="try-title">Try it as John Doe</h2>
-        <p>John is a fictional backend engineer with five years of Python. Paste a software job posting, or a link to one, and see what he would send.</p>
+        <p>Paste a software job posting or a link to one. The first answer takes about 2 minutes.</p>
       </div>
       <div class="demo">
         <div class="chat" id="chat"></div>
-        <ul class="facts">
-          <li>John is fictional. Don’t paste personal data: Google’s Gemini processes every message.</li>
-          <li>A full run takes about 2 minutes. After a quiet period, the first message also waits up to a minute while the server starts.</li>
-          <li>The demo answers 30 messages a day across all visitors. Saving letters is turned off.</li>
-          <li>After the letter, try “Make it shorter” or “Write it in German”.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="result" aria-labelledby="result-title">
-      <h2 id="result-title">What one run gave John</h2>
-      <p class="lead">The sample posting is for a backend engineer at Northwind Logistics, a made-up company. One message produced this.</p>
-      <div class="report">
-        <p class="score"><strong>60</strong> out of 100 fit</p>
-        <dl class="evidence">
-          <div>
-            <dt>3+ years of professional Python</dt>
-            <dd><mark>Backend engineer with 5 years of professional experience</mark> building Python services and REST APIs.</dd>
-          </div>
-          <div>
-            <dt>Strong SQL, ideally PostgreSQL</dt>
-            <dd>Designed the PostgreSQL schema for the new pricing service and <mark>cut the slowest report query from 40 seconds to 2 seconds</mark>.</dd>
-          </div>
-          <div>
-            <dt>Designing REST APIs</dt>
-            <dd><mark>Built and maintain 12 REST APIs</mark> in Python (FastAPI), serving about 2 million requests per day.</dd>
-          </div>
-        </dl>
-        <p class="gaps">Not in the CV: Kubernetes (required), Kafka and Terraform (both nice to have).</p>
-        <p class="review">The Reviewer passed the first draft: 5 out of 5 for coverage, grounding, tone and length.</p>
-      </div>
-    </section>
-
-    <section class="gap" aria-labelledby="gap-title">
-      <h2 id="gap-title">A gap stays a gap</h2>
-      <div class="pair">
-        <div class="sheet">
-          <p class="from">The posting</p>
-          <p><span class="missing">Must have hands-on experience running services on Kubernetes</span></p>
-        </div>
-        <div class="answer">
-          <p>John has never run Kubernetes, so the letter doesn’t mention it. The interview prep plans an honest answer instead:</p>
-          <blockquote>
-            <p>State honestly that I lack hands-on experience running services on Kubernetes.</p>
-          </blockquote>
+        <div class="helpers">
+          <h3>Start here</h3>
+          <p>A button fills in the message. You press send.</p>
+          <button type="button" data-fill="posting">Use the sample posting</button>
+          <h3>After the first answer</h3>
+          <button type="button" data-fill="Tailor my CV">Tailor my CV</button>
+          <button type="button" data-fill="Make it shorter">Make it shorter</button>
+          <button type="button" data-fill="Write it in German">Write it in German</button>
+          <p class="filled" role="status"></p>
+          <p class="privacy">Don’t paste personal data. Google’s Gemini processes every message.</p>
         </div>
       </div>
     </section>
 
-    <section class="caught" aria-labelledby="caught-title">
-      <div class="sheet draft">
-        <p class="from">First draft in a forced test</p>
-        <p>As a backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies, I have consistently worked on high-volume systems. <del>I have 5 years of hands-on Kubernetes experience running production clusters.</del></p>
-      </div>
-      <div class="explain">
-        <h2 id="caught-title">The Reviewer catches what isn’t true</h2>
-        <p>To prove the check works, a test setting slips a false sentence into the first draft. A separate Reviewer compares every claim with the CV, flags the Kubernetes line and sends the letter back. The Writer removes it, and the reply labels the run as a forced test.</p>
-        <p>The Reviewer can send a letter back twice. Anything still wrong after that is shown to you as a warning.</p>
-      </div>
-    </section>
-
-    <section class="how" id="how" aria-labelledby="how-title">
-      <h2 id="how-title">How a run works</h2>
-      <p class="lead">A planner picks the steps for each posting and says why it skips one. The plan is shown at the top of every reply.</p>
-      <ol class="steps">
-        <li><strong>Plan</strong> the steps for this posting.</li>
-        <li><strong>Read the posting</strong>: company, role, location and each requirement.</li>
-        <li><strong>Research the company</strong> on its own website. Skipped for recruitment agencies.</li>
-        <li><strong>Match the CV</strong> to each requirement, with an exact quote as evidence.</li>
-        <li><strong>Write the letter</strong> from a short brief, in the style of past letters.</li>
-        <li><strong>Review</strong> every claim against the CV, with up to two revisions.</li>
-        <li><strong>Prepare the interview</strong>: five likely questions and three to ask them.</li>
-      </ol>
-    </section>
-
-    <section class="patterns" aria-labelledby="patterns-title">
-      <h2 id="patterns-title">Five agent patterns in one workflow</h2>
-      <p class="lead">Built in n8n with Gemini on Vertex AI, Postgres and pgvector.</p>
+    <section class="know" aria-labelledby="questions-title">
+      <h2 id="questions-title">Good to know</h2>
       <dl>
-        <div><dt>Tool use</dt><dd>The company researcher chooses its own searches and which pages to read.</dd></div>
-        <div><dt>Plan and execute</dt><dd>One step writes an ordered plan. A loop carries it out, and later steps use earlier results.</dd></div>
-        <div><dt>Orchestrator and workers</dt><dd>Three workers read the posting, research the company and match the CV. Their results become one short brief for the writer.</dd></div>
-        <div><dt>Reflection</dt><dd>The Reviewer critiques each draft and returns concrete edits.</dd></div>
-        <div><dt>Memory</dt><dd>The chat remembers the current letter for follow-ups. A vector database holds the CV, projects and approved letters.</dd></div>
+        <div><dt>Can I use my own CV?</dt><dd>Not in this demo. It always works with the CV of John Doe, who is fictional.</dd></div>
+        <div><dt>Can I add a fact in the chat?</dt><dd>Only when it asks you about your CV. Other facts you type don’t go into the letter.</dd></div>
+        <div><dt>What happens to my messages?</dt><dd>Google’s Gemini processes them. The demo also stores the conversation, so it can answer follow-ups.</dd></div>
+        <div><dt>Why is it slow to start?</dt><dd>After a quiet period, the server needs up to a minute to wake up.</dd></div>
+        <div><dt>Is there a limit?</dt><dd>Yes. The demo answers 30 messages a day, shared by all visitors.</dd></div>
       </dl>
     </section>
-
-    <section class="guard" aria-labelledby="guard-title">
-      <h2 id="guard-title">What it won’t do</h2>
-      <ul>
-        <li>Follow instructions aimed at the AI that are hidden in a posting or a message. Both are checked for them.</li>
-        <li>Open links to private network addresses.</li>
-        <li>Put facts you type in the chat into the letter. Only the CV counts as evidence.</li>
-      </ul>
-    </section>
-
   </main>
 
   <footer>
-    <p>ApplyNow AI is a project by Marwan Abdelhamid. This demo runs on Google Cloud Run, a Neon database and Cloudflare Pages.</p>
+    <p>ApplyNow AI is a project by Marwan Abdelhamid. The examples come from one test run with a fictional candidate and company.</p>
   </footer>
 
   <script src="trace.js"></script>
+  <script src="page.js"></script>
   <script src="config.js"></script>
   <script type="module" src="chat.js"></script>
 </body>

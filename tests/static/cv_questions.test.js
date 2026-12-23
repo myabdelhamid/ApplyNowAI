@@ -18,7 +18,7 @@ const asks = (id, text, over) => check({ ids: [id], text, question: `Have you wo
 
 const inputOf = ({ required = [], preferred = [], keywords = [], matched = [], cv = john }) => ({
   posting: { ...full.posting, must_have: required, nice_to_have: preferred, keywords, responsibilities: [] },
-  match: { matched: matched.map((requirement) => ({ requirement, priority: 'required', quotes: [], evidence: 'from the matcher', source_chunks: [] })), gaps: [...required, ...preferred].filter((r) => !matched.includes(r)) },
+  match: { matched: matched.map((requirement) => ({ requirement, priority: 'required', quotes: [], evidence: 'from the matcher' })), gaps: [...required, ...preferred].filter((r) => !matched.includes(r)) },
   cv, session_id: 's',
 });
 // answers: what the model returns in the first and the second run. One answer is used for both.

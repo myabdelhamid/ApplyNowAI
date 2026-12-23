@@ -48,7 +48,6 @@ env_vars=(
   "APPLYPILOT_GCP_PROJECT=$project"
   APPLYPILOT_MODEL_CHEAP=gemini-3.5-flash-lite
   APPLYPILOT_MODEL_STRONG=gemini-3.8-flash
-  APPLYPILOT_EMBEDDING_MODEL=gemini-embedding-001
   APPLYPILOT_PUBLIC_DEMO=true
   "APPLYPILOT_DAILY_MESSAGE_LIMIT=$limit"
   # A new value every deploy, so Cloud Run always starts a fresh revision.

@@ -10,11 +10,11 @@ The project exists to demonstrate five agent design patterns in one small, demo-
 
 | Pattern | Where it lives in ApplyNow AI |
 | --- | --- |
-| Tool Use | Fetch the posting URL, web search about the company (the researcher agent decides what to search), read and write Google Sheets, read and write the vector store |
+| Tool Use | Fetch the posting URL, web search about the company (the researcher agent decides what to search), read and write Google Sheets, read and write the stored profile |
 | Plan and Execute | A Planner LLM step turns the posting into an ordered JSON plan; an Executor loop runs each step and passes earlier results into later ones |
 | Orchestrator-Worker | The main workflow delegates to three worker sub-workflows (Posting Analyzer, Company Researcher, CV Matcher) and synthesizes their outputs into one brief for the Writer |
 | Reflection | A Reviewer sub-workflow scores the draft against the posting and the CV evidence, flags invented claims, and sends it back for revision (max 2 revisions) |
-| Memory and Context | Short-term: Postgres chat memory per session plus a session state table. Long-term: pgvector store of the user's CV, projects and approved past letters, retrieved by relevance |
+| Memory and Context | Short-term: Postgres chat memory per session plus a session state table. Long-term: a Postgres table with the user's CV, projects and approved past letters as whole texts |
 
 **Inputs:** a job posting URL or pasted posting text, via the n8n chat window.
 
@@ -26,8 +26,8 @@ Claude Code should generate everything needed to run ApplyNow AI locally, and th
 
 **Generate these artifacts:**
 
-1. `docker-compose.yml` running n8n and Postgres with the pgvector extension, plus `.env.example`.
-2. `sql/init.sql` creating the session state and application log tables (the vector table is created by the n8n PGVector node).
+1. `docker-compose.yml` running n8n and Postgres, plus `.env.example`.
+2. `sql/init.sql` creating the session state, profile and application log tables.
 3. One importable workflow JSON per workflow listed in the Workflows section, in `workflows/`.
 4. Sample profile data in `data/profile/` (placeholders the user replaces with his real CV and projects).
 5. `README.md`: setup steps, how to import workflows, how to create credentials in the n8n UI, how to run the demo, and a pattern-by-pattern explanation.
@@ -37,7 +37,7 @@ Claude Code should generate everything needed to run ApplyNow AI locally, and th
 
 - **Match the installed n8n version.** Node type names and `typeVersion` values change between n8n releases. Before writing workflow JSON, ask the user to export one small workflow from his own n8n instance (or run `docker compose exec n8n n8n --version`) and match its node format. Expect to fix a few nodes after import; keep the JSON minimal so fixes are easy.
 - **No secrets in the repo.** Credentials (LLM key, Tavily key, Google OAuth, Postgres) are created in the n8n UI and referenced by name only. `.env` is git-ignored.
-- **Prefer built-in nodes** (AI Agent, Basic LLM Chain, Structured Output Parser, Postgres Chat Memory, PGVector Vector Store, Call n8n Workflow Tool, Execute Workflow, Loop Over Items, Switch, Code, HTTP Request, Google Sheets, Chat Trigger). Use Code nodes only for small data shaping, not business logic.
+- **Prefer built-in nodes** (AI Agent, Basic LLM Chain, Structured Output Parser, Postgres Chat Memory, Call n8n Workflow Tool, Execute Workflow, Loop Over Items, Switch, Code, HTTP Request, Google Sheets, Chat Trigger). Use Code nodes only for small data shaping, not business logic.
 - **Every LLM step that feeds another step returns JSON** validated by a Structured Output Parser using the schemas in the Data contracts section.
 - **Keep model names configurable.** Use a cheap, fast model for workers and the planner, and a stronger model for the Writer and Reviewer. Check the provider's current model list rather than hard-coding names from memory.
 - Build in the milestone order at the end of this doc; each milestone must run end to end before the next starts.
@@ -49,9 +49,8 @@ Everything runs locally in Docker for €0, except LLM API usage (expected €2�
 | Component | Choice | Notes |
 | --- | --- | --- |
 | Orchestration | n8n Community Edition, self-hosted | Docker container, port 5678 |
-| Database | Postgres with pgvector (`pgvector/pgvector` image) | One database for n8n data, chat memory, session state, application log and vectors |
+| Database | Postgres | One database for n8n data, chat memory, session state, application log and profile |
 | LLM | OpenAI, Anthropic or Gemini, configurable | Cheap model for workers and planner, stronger model for Writer and Reviewer |
-| Embeddings | Provider embedding model | Dimension must match the pgvector table |
 | Web search | Tavily | Tavily node if the installed n8n version has one, otherwise HTTP Request to the Tavily search API |
 | Application log | Google Sheets | One sheet, one row per application |
 | UI | n8n Chat Trigger | Built-in hosted chat page, no frontend to build |
@@ -99,9 +98,8 @@ Loads the user's profile into long-term memory. Run once at setup and again when
 
 1. Manual Trigger.
 2. Read the files in `data/profile/` (mounted into the n8n container) or a Google Drive folder.
-3. Default Data Loader with metadata `{doc_type: cv | project | past_letter, title}`.
-4. Recursive Character Text Splitter (about 800 characters, 100 overlap).
-5. PGVector Vector Store, insert mode, collection `applypilot_profile`.
+3. Tag each file as `cv`, `project` or `past_letter`.
+4. Store each file as one text in the `profile_docs` table.
 
 ### 01 Main Orchestrator
 
@@ -129,11 +127,11 @@ Input: company name, role title, posting text. This is the clearest Tool Use exa
 
 ### 12 Worker: CV Matcher
 
-Input: `PostingAnalysis`. For each must-have requirement, query the PGVector store (top 3 chunks, `applypilot_profile`). Then one LLM Chain returns a `CvMatch`: evidence per requirement with the chunk it came from, gaps, a 0–100 fit score and a suggested angle for the letter.
+Input: `PostingAnalysis`. Load the whole CV and projects from `profile_docs`. Then one LLM Chain returns a `CvMatch`: evidence per requirement, gaps, a 0–100 fit score and a suggested angle for the letter.
 
 ### 20 Writer
 
-Input: `Brief`, optional `revision_instructions`, optional user preferences from the chat (language, length, tone). Also retrieves the 2 most similar approved past letters from the vector store as style examples. Returns a `Draft`.
+Input: `Brief`, optional `revision_instructions`, optional user preferences from the chat (language, length, tone). Also loads 2 past letters, approved ones first and newest first, as style examples. Returns a `Draft`.
 
 ### 21 Reviewer (Reflection)
 
@@ -192,7 +190,7 @@ Allowed actions: `analyze_posting`, `research_company`, `match_cv`. The Planner 
 
 ```json
 {
-  "matched": [{"requirement": "string", "evidence": "string", "source_chunks": ["string"]}],
+  "matched": [{"requirement": "string", "evidence": "string"}],
   "gaps": ["string"],
   "fit_score": 0,
   "angle": "string"
@@ -243,16 +241,16 @@ ApplyNow AI keeps three layers of memory, and every LLM step receives only the s
 | --- | --- | --- | --- |
 | Short-term chat memory | Postgres Chat Memory node, keyed by `sessionId`, window of 10 messages | The conversation in the current chat session | Follow-up agent in 01 |
 | Session state | `app_sessions` table | The latest Brief, Draft and Review for the session | Follow-up branch, so "make it shorter" edits the right letter without re-running research |
-| Long-term memory | pgvector collection `applypilot_profile` | CV chunks, project descriptions, approved past letters | CV Matcher (requirements as queries), Writer (similar past letters as style examples) |
+| Long-term memory | `profile_docs` table | CV, projects, approved past letters | CV Matcher and Reviewer (CV and projects), Writer (past letters as style examples) |
 
-**Writing to long-term memory:** when the user replies "approve" or "final" in a follow-up, the follow-up branch inserts the final cover letter into `applypilot_profile` with metadata `{doc_type: past_letter, company, role, date}`. Over time the Writer gets better style examples.
+**Writing to long-term memory:** when the user replies "approve" or "final" in a follow-up, the follow-up branch inserts the final cover letter into `profile_docs` as a past letter. Over time the Writer gets better style examples.
 
 **Context rules:**
 
 - Raw posting HTML never goes past the fetch step; only cleaned text, truncated to about 12,000 characters.
 - Search results stay inside worker 11; only the structured `CompanyResearch` comes out.
 - The Writer and Reviewer get the compact `Brief`, not the full `state`.
-- Vector retrieval is top 3 chunks per requirement and top 2 past letters, so prompts stay small and cheap.
+- The CV and projects are given to the model whole. They are a few thousand characters, so search would only risk missing evidence.
 - The chat memory window is 10 messages; older turns drop off, and session state carries anything that must survive.
 
 ## Prompts
@@ -264,7 +262,7 @@ Claude Code writes the full prompts; these are the rules each one must contain. 
 | Planner | Cheap, temperature 0 | Use only the allowed actions. Always include `analyze_posting` first and `match_cv`. Skip `research_company` only with a stated reason. Output JSON only. |
 | Posting Analyzer | Cheap, temperature 0 | Extract, don't interpret. Separate must-have from nice-to-have using the posting's own wording ("required", "must", "Voraussetzung" vs "plus", "nice to have", "wünschenswert"). Handle German and English postings. |
 | Company Researcher | Cheap, temperature 0.2 | At most 6 tool calls. Prefer the company's own site and news from the last 12 months. Every claim needs a source URL. If nothing reliable is found, set `research_available` to false instead of guessing. |
-| CV Matcher | Cheap, temperature 0 | Evidence must quote or closely paraphrase a retrieved chunk. If no chunk supports a requirement, it is a gap. Never infer skills the CV does not state. |
+| CV Matcher | Cheap, temperature 0 | Evidence must quote or closely paraphrase the profile. If nothing supports a requirement, it is a gap. Never infer skills the CV does not state. |
 | Writer | Strong, temperature 0.6 | Use only facts from `match.matched` and `company`. Lead with the angle, cover the top 3 must-haves, mention one specific company fact. 150–350 words unless the user asked otherwise. Write in the posting's language unless the user asked otherwise. No clichés like "I am writing to apply". List every factual claim about the candidate in `claims_used`. |
 | Reviewer | Strong, temperature 0 | Check each item in `claims_used` against `match.matched`; anything unsupported goes to `fabricated_claims`. Score coverage, grounding, tone, length 1–5. Write `revision_instructions` as concrete edits, not general advice. |
 | Follow-up agent | Strong, temperature 0.5 | Revise the stored draft only as asked. The no-fabrication rule still applies. If the user says "approve" or "final", trigger the save to long-term memory. |
@@ -281,14 +279,14 @@ Every failure should degrade to a useful answer or a clear question to the user,
 | LLM returns invalid JSON | Structured Output Parser with auto-fix on; if it still fails, retry the node once (node setting "Retry on fail", 2 tries) |
 | Reflection loop | Hard cap of 2 revisions, tracked in `iteration`; after that, return the best draft with the reviewer's open issues as warnings |
 | Researcher agent loops on tools | Max iterations set on the AI Agent node (6) |
-| Empty vector store | Worker 12 returns all requirements as gaps plus a warning: "Profile not loaded, run 00 Ingest Profile" |
+| Empty profile | Worker 12 returns all requirements as gaps plus a warning: "Profile not loaded, run 00 Ingest Profile" |
 | Google Sheets write fails | Log the error, still return the result to the user |
 
 **Guardrails:**
 
 - The no-fabrication rule is enforced twice: in the Writer prompt and by the Reviewer. Inventing experience in a cover letter is the worst failure this system can have.
 - The agent never sends applications or emails. It only drafts; the user applies.
-- Personal data (CV) stays in the local Postgres; only the chunks needed for a step go to the LLM provider.
+- Personal data (CV) stays in the local Postgres; the steps that need it send the CV and projects to the LLM provider.
 
 ## Build order and acceptance tests
 
@@ -298,10 +296,10 @@ Build in seven milestones, one per day; each one must pass its test before the n
 | --- | --- | --- |
 | 1 | Docker Compose up, n8n and Postgres running, LLM credential set, Chat Trigger connected to a plain AI Agent | Chat page answers a simple question |
 | 2 | Posting fetch and worker 10 Posting Analyzer | 3 real postings (one German) return valid `PostingAnalysis` JSON with correct must-haves |
-| 3 | 00 Ingest Profile and worker 12 CV Matcher | A query for "Python" returns CV chunks; a posting returns `CvMatch` with evidence and at least one honest gap |
+| 3 | 00 Ingest Profile and worker 12 CV Matcher | The profile is stored whole; a posting returns `CvMatch` with evidence and at least one honest gap |
 | 4 | Worker 11 Company Researcher; Planner and Executor loop in 01 | A posting runs through all planned steps; `state` contains all three worker outputs; a posting from a recruiting agency skips research with a reason |
 | 5 | 20 Writer and 21 Reviewer with the revision loop | A letter is produced; a test where the Writer is told to invent a skill gets caught by the Reviewer and revised |
-| 6 | Follow-up branch, session state, 30 Logger | "Make it shorter" revises the stored letter without re-running research; "approve" saves it to the vector store; a row appears in the Sheet |
+| 6 | Follow-up branch, session state, 30 Logger | "Make it shorter" revises the stored letter without re-running research; "approve" saves it to `profile_docs`; a row appears in the Sheet |
 | 7 | README, `docs/architecture.md`, demo script, 2–3 minute video | A fresh clone plus the README gets someone else to a working demo |
 
 If Day 5 slips, ship with one review pass and no loop, and add the loop after the demo works.

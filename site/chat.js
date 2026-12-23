@@ -22,8 +22,8 @@ createChat({
   loadPreviousSession: false,
   showWelcomeScreen: false,
   initialMessages: [
-    "Hi, I'm ApplyNow AI. Paste a job posting (the text or a link), and I'll check how well John Doe fits it, write a cover letter and prepare interview questions.",
-    'A full run takes about 2 minutes. Then try "Make it shorter" or "Write it in German".',
+    "Hi, I'm ApplyNow AI. Paste a job posting (the text or a link), and I'll check how well John Doe fits it, write a cover letter and prepare interview questions. Then I can make a one-page CV for the job.",
+    'The first answer takes about 2 minutes. Then try "Tailor my CV", "Make it shorter" or "Write it in German".',
   ],
   i18n: {
     en: {

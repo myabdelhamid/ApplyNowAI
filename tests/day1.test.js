@@ -18,9 +18,9 @@ test('chat runs the published workflow version', async () => {
   assert.equal(run.ran, run.published);
 });
 
-test('pgvector is available', async () => {
-  const rows = await sql("select extname from pg_extension where extname = 'vector'");
-  assert.equal(rows.length, 1);
+test('profile_docs exists', async () => {
+  const rows = await sql("select to_regclass('public.profile_docs')::text as name");
+  assert.equal(rows[0].name, 'profile_docs');
 });
 
 test('app_sessions has the design columns', async () => {

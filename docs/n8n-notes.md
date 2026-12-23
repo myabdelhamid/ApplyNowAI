@@ -21,8 +21,7 @@ Why: static data doesn't persist in sub-workflow and test runs, and passing a gr
 - **After import:** n8n serves the previous version until `workflow_published_version` catches up. `scripts/import-workflows.sh` waits for it.
 - **Tavily:** there's no Tavily node, so `web_search` is an HTTP Request tool with a Header Auth credential.
 - **`itemMatching(i)`:** returns the linked item, but its `.index` is undefined. Match on the item's JSON instead.
-- **Empty vector search:** a PGVector load with no results outputs nothing, and the next node never runs. Turn on `alwaysOutputData` so an empty profile can still answer with a warning.
-- **Whole documents in pgvector:** the Default Data Loader always splits. To store a letter whole, give it a Recursive Character Text Splitter with a chunk size larger than any letter (20000).
+- **Empty query:** a Postgres query with no rows outputs nothing, and the next node never runs. Turn on `alwaysOutputData` so an empty profile can still answer with a warning.
 - **Postgres Chat Memory v1.4:** set `sessionIdType: customKey` to use the chat's `sessionId` from an earlier node.
 - **Execute Workflow and errors:** set `onError: continueRegularOutput` on a call whose failure mustn't stop the parent (30 Logger). Inside the sub-workflow, the Google Sheets node's error output returns `logged: false`.
 - **Google Sheets append:** with `autoMapInputData`, the JSON keys must match the header row. `handlingExtraData: insertInNewColumn` adds a missing header instead of failing.

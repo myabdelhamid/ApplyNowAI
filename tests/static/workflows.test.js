@@ -85,14 +85,18 @@ test('no secrets in workflow files', () => {
 });
 
 test('user-facing text says ApplyNow AI', () => {
-  // Internal names keep the old prefix: credentials, APPLYPILOT_ settings, the profile table and the webhook names.
-  const internal = /APPLYPILOT_|applypilot_profile|applypilot-chat|applypilot-cv/g;
+  // Internal names keep the old prefix: credentials, APPLYPILOT_ settings and the webhook names.
+  const internal = /APPLYPILOT_|applypilot-chat|applypilot-cv/g;
   for (const f of files) {
     for (const n of parsed[f].nodes) {
       const text = JSON.stringify(n.parameters ?? {}).replace(internal, '');
       assert.doesNotMatch(text, /ApplyPilot/i, `${f}: node "${n.name}" still says ApplyPilot`);
     }
   }
+});
+
+test('the profile is read whole, without vector search', () => {
+  for (const f of files) assert.doesNotMatch(raw[f], /vectorStore|embeddings|applypilot_profile/i, f);
 });
 
 test('the Writer and the Reviewer use the same letter length', () => {

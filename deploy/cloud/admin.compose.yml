@@ -20,7 +20,6 @@ services:
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       APPLYPILOT_MODEL_CHEAP: gemini-3.5-flash-lite
       APPLYPILOT_MODEL_STRONG: gemini-3.8-flash
-      APPLYPILOT_EMBEDDING_MODEL: gemini-embedding-001
       N8N_RESTRICT_FILE_ACCESS_TO: /data/profile
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
       EXECUTIONS_DATA_PRUNE: "true"

@@ -1262,115 +1262,23 @@
     {
       "id": "store-approved",
       "name": "Store Approved Letter",
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
-      "typeVersion": 1.3,
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
       "position": [
         1840,
         1260
       ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO profile_docs (doc_type, source, title, session_id, content)\nVALUES ('past_letter', 'approved', $1, $2, $3) RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.role + ' at ' + $json.company, $json.session_id, $json.letter] }}"
+        }
+      },
       "credentials": {
         "postgres": {
           "name": "ApplyPilot Postgres"
         }
-      },
-      "parameters": {
-        "mode": "insert",
-        "tableName": "applypilot_profile",
-        "options": {}
-      }
-    },
-    {
-      "id": "approved-loader",
-      "name": "Approved Letter Loader",
-      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
-      "typeVersion": 1.1,
-      "position": [
-        1920,
-        1460
-      ],
-      "parameters": {
-        "dataType": "json",
-        "jsonMode": "expressionData",
-        "jsonData": "={{ $json.letter }}",
-        "textSplittingMode": "custom",
-        "options": {
-          "metadata": {
-            "metadataValues": [
-              {
-                "name": "doc_type",
-                "value": "past_letter"
-              },
-              {
-                "name": "source",
-                "value": "approved"
-              },
-              {
-                "name": "evidence",
-                "value": "no"
-              },
-              {
-                "name": "title",
-                "value": "={{ $json.role + ' at ' + $json.company }}"
-              },
-              {
-                "name": "company",
-                "value": "={{ $json.company }}"
-              },
-              {
-                "name": "role",
-                "value": "={{ $json.role }}"
-              },
-              {
-                "name": "date",
-                "value": "={{ $now.toISODate() }}"
-              },
-              {
-                "name": "session_id",
-                "value": "={{ $json.session_id }}"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": "approved-nosplit",
-      "name": "Keep Letter Whole",
-      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
-      "typeVersion": 1,
-      "position": [
-        1960,
-        1640
-      ],
-      "parameters": {
-        "chunkSize": 20000,
-        "chunkOverlap": 0,
-        "options": {}
-      }
-    },
-    {
-      "id": "approved-embeddings",
-      "name": "Embeddings (approve)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleVertex",
-      "typeVersion": 1,
-      "position": [
-        1780,
-        1460
-      ],
-      "credentials": {
-        "googleApi": {
-          "name": "ApplyPilot Vertex"
-        }
-      },
-      "parameters": {
-        "authentication": "googleApi",
-        "projectId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $env.APPLYPILOT_GCP_PROJECT }}"
-        },
-        "modelName": "={{ $env.APPLYPILOT_EMBEDDING_MODEL }}",
-        "location": "global"
       }
     },
     {
@@ -2528,39 +2436,6 @@
           {
             "node": "Mark Approved",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Approved Letter Loader": {
-      "ai_document": [
-        [
-          {
-            "node": "Store Approved Letter",
-            "type": "ai_document",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Keep Letter Whole": {
-      "ai_textSplitter": [
-        [
-          {
-            "node": "Approved Letter Loader",
-            "type": "ai_textSplitter",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Embeddings (approve)": {
-      "ai_embedding": [
-        [
-          {
-            "node": "Store Approved Letter",
-            "type": "ai_embedding",
             "index": 0
           }
         ]

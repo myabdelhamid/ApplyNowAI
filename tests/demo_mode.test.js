@@ -20,7 +20,7 @@ test('approve is turned off in the public demo', async () => {
     '{"cover_letter": "Dear team, this is a demo letter. Kind regards, John Doe"}', '{"fabricated_claims": []}')`);
   const reply = await demo(0, () => chat('approve', id));
   assert.match(reply, /turned off in the public demo/);
-  const rows = await sql(`select 1 from applypilot_profile where metadata->>'source' = 'approved' and metadata->>'session_id' = ${q(id)}`);
+  const rows = await sql(`select 1 from profile_docs where source = 'approved' and session_id = ${q(id)}`);
   assert.equal(rows.length, 0, 'demo stored an approved letter');
 });
 

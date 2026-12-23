@@ -37,7 +37,7 @@ describe('questions', { concurrency: 4 }, () => {
   test('one proven choice is enough: the other one is not asked about (C1)', async () => {
     const input = plus(full, { keywords: ['Kafka', 'Redis'] });
     input.posting.must_have.push('Kafka or Redis');
-    input.match.matched.push({ requirement: 'Kafka or Redis', priority: 'required', quotes: ['Data: PostgreSQL, Redis'], evidence: 'Data: PostgreSQL, Redis', source_chunks: [] });
+    input.match.matched.push({ requirement: 'Kafka or Redis', priority: 'required', quotes: ['Data: PostgreSQL, Redis'], evidence: 'Data: PostgreSQL, Redis' });
     const r = await ask(input);
     assert.ok(r.covered.some((c) => c.requirement === 'Kafka or Redis'));
     assert.doesNotMatch(skills(r), /Kafka/);

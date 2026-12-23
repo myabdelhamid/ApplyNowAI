@@ -10,7 +10,7 @@ const words = (text) => text.trim().split(/\s+/).length;
 const q = (text) => `'${String(text).replaceAll("'", "''")}'`;
 
 const session = async (id) => (await sql(`select * from app_sessions where session_id = ${q(id)}`))[0];
-const approvedRows = (id) => sql(`select text from applypilot_profile where metadata->>'source' = 'approved' and metadata->>'session_id' = ${q(id)}`);
+const approvedRows = (id) => sql(`select content from profile_docs where source = 'approved' and session_id = ${q(id)}`);
 const runsOf = async (workflowId) => (await sql(`select count(*)::int as n from execution_entity where "workflowId" = '${workflowId}'`))[0].n;
 const analyzerRuns = () => runsOf('apWorkerAnalyz10');
 
@@ -30,7 +30,7 @@ async function setupRun() {
 }
 
 test.after(async () => {
-  await sqlRun("delete from applypilot_profile where metadata->>'source' = 'approved' and metadata->>'session_id' like 'test-%'");
+  await sqlRun("delete from profile_docs where source = 'approved' and session_id like 'test-%'");
 });
 
 test('make it shorter', async () => {
@@ -91,7 +91,7 @@ test('approve saves one copy', async () => {
   await chat('approve', id);
   const rows = await approvedRows(id);
   assert.equal(rows.length, 1, 'approved letter not stored once');
-  assert.equal(rows[0].text.trim(), (await session(id)).draft.cover_letter.trim(), 'letter not stored whole');
+  assert.equal(rows[0].content.trim(), (await session(id)).draft.cover_letter.trim(), 'letter not stored whole');
   assert.ok((await session(id)).approved_at, 'approved_at not set');
   const again = await chat('Approved!', id);
   assert.match(again, /already/i);

@@ -3,7 +3,7 @@
 The public demo runs n8n on Google Cloud Run and keeps its data in a free Neon Postgres database. Cloud Run starts n8n when someone chats and stops it when nobody does, so a quiet month costs nothing to host.
 
 ```text
-website (Cloudflare Pages) ──chat──▶ n8n on Cloud Run ──▶ Neon Postgres + pgvector
+website (Cloudflare Pages) ──chat──▶ n8n on Cloud Run ──▶ Neon Postgres
                                           │
                                           └──▶ Gemini on Vertex AI, Tavily
 admin n8n on your laptop (port 5679) ──▶ the same Neon database

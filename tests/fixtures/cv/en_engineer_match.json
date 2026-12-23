@@ -45,8 +45,7 @@
         ],
         "evidence": "Backend engineer with 5 years of professional experience building Python services and REST APIs for logistics and e-commerce companies.",
         "priority": "required",
-        "requirement": "3+ years of professional Python experience",
-        "source_chunks": []
+        "requirement": "3+ years of professional Python experience"
       },
       {
         "quotes": [
@@ -55,8 +54,7 @@
         ],
         "evidence": "Designed the PostgreSQL schema for the new pricing service and cut the slowest report query from 40 seconds to 2 seconds with indexes and query rewrites. · Wrote data migration scripts in SQL and moved 5 years of order history to a new schema without downtime.",
         "priority": "required",
-        "requirement": "Strong SQL skills, ideally PostgreSQL",
-        "source_chunks": []
+        "requirement": "Strong SQL skills, ideally PostgreSQL"
       },
       {
         "quotes": [
@@ -65,8 +63,7 @@
         ],
         "evidence": "Built and maintain 12 REST APIs in Python (FastAPI) for the shipment tracking platform, serving about 2 million requests per day. · Practices: REST API design, automated testing, code review",
         "priority": "required",
-        "requirement": "Experience designing REST APIs",
-        "source_chunks": []
+        "requirement": "Experience designing REST APIs"
       }
     ],
     "fit_score": 60

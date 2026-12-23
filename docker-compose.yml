@@ -1,5 +1,6 @@
 services:
   postgres:
+    # Any Postgres 17 works. Existing databases were created with this image, so it stays.
     image: pgvector/pgvector:0.8.7-pg17
     restart: unless-stopped
     environment:
@@ -43,7 +44,6 @@ services:
       APPLYPILOT_MODEL_CHEAP: ${APPLYPILOT_MODEL_CHEAP}
       APPLYPILOT_MODEL_STRONG: ${APPLYPILOT_MODEL_STRONG}
       APPLYPILOT_FETCH_ALLOW_HOSTS: ${APPLYPILOT_FETCH_ALLOW_HOSTS:-}
-      APPLYPILOT_EMBEDDING_MODEL: ${APPLYPILOT_EMBEDDING_MODEL}
       APPLYPILOT_SHEET_ID: ${APPLYPILOT_SHEET_ID:-}
       # The service that turns a tailored CV into a PDF.
       APPLYPILOT_CV_RENDERER_URL: ${APPLYPILOT_CV_RENDERER_URL:-http://cv-renderer:8080}

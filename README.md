@@ -36,7 +36,7 @@ Architecture diagram: [docs/architecture.md](docs/architecture.md). n8n quirks f
 ## What you need
 
 - Docker Desktop
-- A Google Cloud project with billing turned on, for Gemini on Vertex AI (chat and embeddings) and the Google Sheets API
+- A Google Cloud project with billing turned on, for Gemini on Vertex AI and the Google Sheets API
 - A [Tavily](https://tavily.com) API key for web search (the free plan is enough)
 - Node.js 20 or later, only if you want to run the tests
 
@@ -131,7 +131,7 @@ The script stops n8n, imports every file in `workflows/`, publishes them, and st
 
 ### 6. Load the profile (2 min)
 
-Open **00 Ingest Profile** in n8n and click **Execute workflow**. It reads `data/profile/`, splits the CV and projects into chunks, embeds them with Vertex AI and stores them in pgvector. Past letters are stored whole, as style examples.
+Open **00 Ingest Profile** in n8n and click **Execute workflow**. It reads `data/profile/`, and stores the CV, projects and past letters as whole texts in Postgres. Past letters are only style examples.
 
 Run it again whenever you change a file in `data/profile/`. It clears the old profile first, so you never get duplicates.
 
@@ -163,7 +163,7 @@ n8n terms used below: a **workflow** is a canvas of connected **nodes**. A **sub
 
 | Workflow | What it does |
 | --- | --- |
-| **00 Ingest Profile** | Run by hand. Reads `data/profile/`, splits the CV and projects into chunks of about 800 characters, embeds them, and stores them in the pgvector table `applypilot_profile`. CV and project chunks are tagged as evidence; past letters are not. |
+| **00 Ingest Profile** | Run by hand. Reads `data/profile/`, and stores each file as one text in the `profile_docs` table. The CV and projects are evidence; past letters are not. |
 | **01 Main Orchestrator** | The chat entry point. Sorts each message (link, pasted posting, follow-up, or `approve`), runs safety checks, makes a plan, runs the workers in a loop, then the write-and-review loop. Saves the session, logs the application and replies. |
 | **10 Worker: Posting Analyzer** | One LLM call that turns posting text into JSON: company, role, must-haves, nice-to-haves, responsibilities and language. |
 | **11 Worker: Company Researcher** | An AI Agent with two tools, `web_search` (Tavily) and `fetch_page`. It decides what to look up and returns a short company summary with the pages it used. The chat reply links those pages. |
@@ -179,11 +179,11 @@ The files in `tests/workflows/` are test-only helpers and are never needed to us
 
 | Pattern | What it means | Where to see it |
 | --- | --- | --- |
-| **Tool Use** | The model decides to call tools and uses their results. | The Company Researcher agent picks its own searches and pages to read. Other tools: posting fetch, the vector store, and Google Sheets. |
+| **Tool Use** | The model decides to call tools and uses their results. | The Company Researcher agent picks its own searches and pages to read. Other tools: posting fetch and Google Sheets. |
 | **Plan and Execute** | One step makes a plan; a loop carries it out. | In 01, the Planner returns an ordered JSON plan and says why it skips a step (for example, no company research for a recruitment agency). The Executor loop runs one step at a time, and later steps use earlier results. The plan is shown at the top of every reply. |
 | **Orchestrator-Worker** | A coordinator hands focused jobs to specialists and combines their results. | 01 calls three worker sub-workflows (10, 11, 12) and merges their output into one compact Brief for the Writer. Raw HTML and search results never reach it. |
 | **Reflection** | A second model critiques the first and sends it back for changes. | The Reviewer (21) checks the Writer's draft against your CV quotes and returns concrete edits, with at most 2 revisions. Unfixed problems are shown as warnings. Follow-up revisions are reviewed too. |
-| **Memory and Context** | Short-term memory for this conversation, long-term memory across conversations. | Short-term: the `app_sessions` table and Postgres chat memory, so follow-ups know the current letter. Long-term: pgvector holds your CV, projects and approved letters, retrieved by relevance. |
+| **Memory and Context** | Short-term memory for this conversation, long-term memory across conversations. | Short-term: the `app_sessions` table and Postgres chat memory, so follow-ups know the current letter. Long-term: the `profile_docs` table holds your CV, projects and approved letters. The CV and projects are short enough to give the model whole. |
 
 **Guardrails** sit around all of this. Postings and chat messages are checked for hidden instructions aimed at the AI. Links to private addresses are refused. Facts you type in chat are never added to the letter. Only your CV counts as evidence.
 
@@ -194,7 +194,7 @@ The files in `tests/workflows/` are test-only helpers and are never needed to us
 1. **Replace the profile.** Edit `data/profile/cv.md` and `projects.md`, and put two or three of your own letters in `past_letters/`. Write one achievement per line, with numbers where you have them: the matcher quotes whole lines, and numbers make the strongest evidence.
 2. **Reload it.** Run **00 Ingest Profile** again.
 
-**Data terms: check them before you load personal data.** Every prompt, including your CV chunks, is sent to Google:
+**Data terms: check them before you load personal data.** Every prompt, including your CV, is sent to Google:
 
 - ApplyNow AI uses **Gemini on Vertex AI** in a billed Google Cloud project. Google states that it doesn't use this data to train or fine-tune its models ([data governance](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention)).
 - Google may **log prompts to detect abuse**. Prompts its classifiers flag can be read by a person, only to decide whether a policy was broken. You can request an exception ([abuse monitoring](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/abuse-monitoring)).

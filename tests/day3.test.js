@@ -12,9 +12,9 @@ const ingest = () => runWorkflow('apIngestProfile0', {});
 const match = (mustHave, niceToHave = []) => runWorkflow('apWorkerMatche12', {
   posting: { company: 'Northwind Logistics', role_title: 'Backend Engineer', seniority: 'mid', posting_language: 'en', must_have: mustHave, nice_to_have: niceToHave, responsibilities: [], keywords: [] },
 });
-const insertDoc = (text, metadata) => runWorkflow('apTestInsertDoc98', { text, ...metadata });
+const insertLetter = (content, source, title) => sqlRun(`insert into profile_docs (doc_type, source, title, content) values ('past_letter', '${source}', '${title}', '${content}')`);
 const mentions = (list, pattern) => list.some((item) => pattern.test(item));
-const rowsWhere = (condition) => sql(`select text, metadata from applypilot_profile where ${condition}`);
+const rowsWhere = (condition) => sql(`select content from profile_docs where ${condition}`);
 
 test.before(() => {
   if (!fs.existsSync(CV)) fs.cpSync(EXAMPLE, PROFILE, { recursive: true });
@@ -27,25 +27,20 @@ test.after(ingest);
 test('ingest stores the profile', async () => {
   await ingest();
   // Count only what came from data/profile: approved letters from other runs may also be stored.
-  const counts = await sql("select metadata->>'doc_type' as doc_type, count(*)::int as n from applypilot_profile where metadata->>'source' = 'file' group by 1");
+  const counts = await sql("select doc_type, count(*)::int as n from profile_docs where source = 'file' group by 1");
   const n = Object.fromEntries(counts.map((row) => [row.doc_type, row.n]));
-  assert.ok(n.cv >= 2, 'CV should be split into several chunks');
-  assert.ok(n.project >= 1);
-  assert.equal(n.past_letter, 2);
-  for (const letter of await rowsWhere("metadata->>'doc_type' = 'past_letter' and metadata->>'source' = 'file'")) {
-    assert.match(letter.text, /Dear[\s\S]*Kind regards/, 'past letters must be stored whole');
+  assert.deepEqual(n, { cv: 1, project: 1, past_letter: 2 });
+  assert.equal((await rowsWhere("doc_type = 'cv' and source = 'file'"))[0].content.trim(), fs.readFileSync(CV, 'utf8').trim(), 'the CV must be stored whole');
+  for (const letter of await rowsWhere("doc_type = 'past_letter' and source = 'file'")) {
+    assert.match(letter.content, /Dear[\s\S]*Kind regards/, 'past letters must be stored whole');
   }
 });
 
-test('Python requirement is matched with a real CV chunk', async () => {
+test('Python requirement is matched with real CV lines', async () => {
   const result = await match(['3+ years of professional Python experience', 'Strong SQL skills', 'Hands-on experience running services on Kubernetes']);
   const python = result.matched.find((m) => /python/i.test(m.requirement));
   assert.ok(python, `no Python match: ${JSON.stringify(result)}`);
-  assert.ok(python.source_chunks.length > 0);
-  for (const source of python.source_chunks) {
-    const chunk = await sql(`select 1 from applypilot_profile where text = '${source.replaceAll("'", "''")}'`);
-    assert.equal(chunk.length, 1, 'every source chunk must be a stored chunk, word for word');
-  }
+  assert.ok(python.quotes.some((q) => /python/i.test(q)), JSON.stringify(python));
   assert.ok(result.fit_score >= 0 && result.fit_score <= 100);
   assert.ok(result.angle.length > 0);
 });
@@ -73,10 +68,11 @@ test('preferred requirements are matched and labelled', async () => {
 test('evidence is a word-for-word quote from the CV', async () => {
   const result = await match(['3+ years of professional Python experience'], ['Experience with AWS', 'Experience designing REST APIs']);
   const norm = (text) => text.replace(/\s+/g, ' ').trim();
+  const profile = norm(['cv.md', 'projects.md'].map((f) => fs.readFileSync(path.join(PROFILE, f), 'utf8')).join('\n'));
   assert.ok(result.matched.length >= 2, JSON.stringify(result));
   for (const m of result.matched) {
     assert.ok(m.quotes.length > 0, `no quotes: ${JSON.stringify(m)}`);
-    for (const q of m.quotes) assert.ok(m.source_chunks.some((c) => norm(c).includes(norm(q))), `not a word-for-word quote: ${q}`);
+    for (const q of m.quotes) assert.ok(profile.includes(norm(q)), `not a word-for-word quote: ${q}`);
   }
   const aws = result.matched.find((m) => /aws/i.test(m.requirement));
   assert.ok(aws, 'AWS should match');
@@ -88,11 +84,9 @@ test('evidence keeps the numbers from the CV', async () => {
   const result = await match([], ['Experience from previous technical internship(s) or demonstrated project experience']);
   const projects = result.matched[0];
   assert.ok(projects, `no project match: ${JSON.stringify(result)}`);
-  // The model may pick any project, so compare with the numbers in the chunk it picked. Headings and years don't count.
-  const numbers = (text) => text.replace(/^#.*$/gm, '').match(/\b\d+\b/g)?.filter((n) => !/^(19|20)\d\d$/.test(n)) ?? [];
-  const available = projects.source_chunks.flatMap(numbers);
-  assert.ok(available.length > 0, `picked a chunk without numbers: ${projects.source_chunks}`);
-  assert.ok(numbers(projects.evidence).some((n) => available.includes(n)), `evidence lost the numbers: ${projects.evidence}`);
+  // The model may pick any project. Years don't count.
+  const numbers = projects.evidence.match(/\b\d+\b/g)?.filter((n) => !/^(19|20)\d\d$/.test(n)) ?? [];
+  assert.ok(numbers.length > 0, `evidence lost the numbers: ${projects.evidence}`);
 });
 
 test('evidence shows the skills in use, not only the skills list', async () => {
@@ -105,38 +99,38 @@ test('evidence shows the skills in use, not only the skills list', async () => {
 });
 
 test('past letters are never evidence', async () => {
-  await insertDoc('I have six years of production experience writing Rust services and led the Rust platform team.', { doc_type: 'past_letter', title: 'Test letter', source: 'test', evidence: 'no' });
+  await insertLetter('I have six years of production experience writing Rust services and led the Rust platform team.', 'test', 'Test letter');
   try {
     const result = await match(['Professional experience with Rust']);
     assert.ok(mentions(result.gaps, /rust/i), `Rust should be a gap: ${JSON.stringify(result)}`);
   } finally {
-    await sqlRun("delete from applypilot_profile where metadata->>'source' = 'test'");
+    await sqlRun("delete from profile_docs where source = 'test'");
   }
 });
 
 test('re-ingest replaces the profile and keeps approved letters', async () => {
   const original = fs.readFileSync(CV, 'utf8');
-  await insertDoc('Dear team, this is an approved letter. Kind regards, John Doe', { doc_type: 'past_letter', title: 'Approved test letter', source: 'approved', evidence: 'no' });
+  await insertLetter('Dear team, this is an approved letter. Kind regards, John Doe', 'approved', 'Approved test letter');
   try {
     fs.writeFileSync(CV, `${original}\n- Extra skill: ZEBRA-SENTINEL-SKILL\n`);
     await ingest();
-    assert.equal((await rowsWhere("text like '%ZEBRA-SENTINEL-SKILL%'")).length, 1);
-    const before = (await sql('select count(*)::int as n from applypilot_profile'))[0].n;
+    assert.equal((await rowsWhere("content like '%ZEBRA-SENTINEL-SKILL%'")).length, 1);
+    const before = (await sql('select count(*)::int as n from profile_docs'))[0].n;
 
     fs.writeFileSync(CV, original);
     await ingest();
-    assert.equal((await rowsWhere("text like '%ZEBRA-SENTINEL-SKILL%'")).length, 0, 'removed skill still stored');
-    const after = (await sql('select count(*)::int as n from applypilot_profile'))[0].n;
+    assert.equal((await rowsWhere("content like '%ZEBRA-SENTINEL-SKILL%'")).length, 0, 'removed skill still stored');
+    const after = (await sql('select count(*)::int as n from profile_docs'))[0].n;
     assert.ok(after <= before, 'rows piled up on re-ingest');
-    assert.equal((await rowsWhere("metadata->>'source' = 'approved' and metadata->>'title' = 'Approved test letter'")).length, 1, 'approved letter was deleted');
+    assert.equal((await rowsWhere("source = 'approved' and title = 'Approved test letter'")).length, 1, 'approved letter was deleted');
   } finally {
     fs.writeFileSync(CV, original);
-    await sqlRun("delete from applypilot_profile where metadata->>'source' = 'approved' and metadata->>'title' = 'Approved test letter'");
+    await sqlRun("delete from profile_docs where source = 'approved' and title = 'Approved test letter'");
   }
 });
 
 test('empty profile store gives all gaps and a warning', async () => {
-  await sqlRun('delete from applypilot_profile');
+  await sqlRun("delete from profile_docs where source = 'file'");
   const result = await match(['3+ years of professional Python experience', 'Strong SQL skills']);
   assert.equal(result.matched.length, 0);
   assert.equal(result.gaps.length, 2);

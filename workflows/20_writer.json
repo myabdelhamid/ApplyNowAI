@@ -20,10 +20,10 @@
       }
     },
     {
-      "id": "style",
-      "name": "Find Style Letters",
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
-      "typeVersion": 1.3,
+      "id": "style-letters",
+      "name": "Load Style Letters",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
       "position": [
         220,
         0
@@ -31,49 +31,13 @@
       "alwaysOutputData": true,
       "onError": "continueRegularOutput",
       "parameters": {
-        "mode": "load",
-        "tableName": "applypilot_profile",
-        "prompt": "={{ $json.brief.posting.role_title }}: {{ ($json.brief.posting.responsibilities || []).join('; ') }}",
-        "topK": 2,
-        "options": {
-          "metadata": {
-            "metadataValues": [
-              {
-                "name": "doc_type",
-                "value": "past_letter"
-              }
-            ]
-          }
-        }
+        "operation": "executeQuery",
+        "query": "-- Letters approved in chat first, newest first.\nSELECT content FROM profile_docs WHERE doc_type = 'past_letter'\nORDER BY source = 'approved' DESC, id DESC LIMIT 2;",
+        "options": {}
       },
       "credentials": {
         "postgres": {
           "name": "ApplyPilot Postgres"
-        }
-      }
-    },
-    {
-      "id": "embeddings",
-      "name": "Embeddings",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleVertex",
-      "typeVersion": 1,
-      "position": [
-        220,
-        220
-      ],
-      "parameters": {
-        "authentication": "googleApi",
-        "projectId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $env.APPLYPILOT_GCP_PROJECT }}"
-        },
-        "modelName": "={{ $env.APPLYPILOT_EMBEDDING_MODEL }}",
-        "location": "global"
-      },
-      "credentials": {
-        "googleApi": {
-          "name": "ApplyPilot Vertex"
         }
       }
     },
@@ -87,7 +51,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// The Writer sees only exact CV quotes about the candidate, never summaries or whole chunks.\nconst input = $('When Executed by Another Workflow').first().json;\nconst { posting, company, match, user_prefs } = input.brief;\nconst candidate = {\n  matched: match.matched.map((m) => ({ requirement: m.requirement, priority: m.priority, quotes: m.quotes })),\n  gaps: match.gaps,\n};\n// Past letters are style examples only, never evidence.\nconst letters = $input.all().map((item) => item.json.document?.pageContent).filter(Boolean);\nconst parts = [\n  'Brief:\\n' + JSON.stringify({ candidate, posting, company, user_prefs }, null, 2),\n  'Past letters (style only):\\n' + (letters.length ? letters.map((l, i) => `--- Letter ${i + 1} ---\\n${l}`).join('\\n\\n') : 'none'),\n];\nif (input.previous_draft) parts.push('Previous draft:\\n' + JSON.stringify(input.previous_draft, null, 2));\nif (input.revision_instructions) parts.push('Revision instructions:\\n' + input.revision_instructions);\nreturn [{ json: { prompt: parts.join('\\n\\n') } }];"
+        "jsCode": "// The Writer sees only exact CV quotes about the candidate, never summaries or the whole profile.\nconst input = $('When Executed by Another Workflow').first().json;\nconst { posting, company, match, user_prefs } = input.brief;\nconst candidate = {\n  matched: match.matched.map((m) => ({ requirement: m.requirement, priority: m.priority, quotes: m.quotes })),\n  gaps: match.gaps,\n};\n// Past letters are style examples only, never evidence.\nconst letters = $input.all().map((item) => item.json.content).filter(Boolean);\nconst parts = [\n  'Brief:\\n' + JSON.stringify({ candidate, posting, company, user_prefs }, null, 2),\n  'Past letters (style only):\\n' + (letters.length ? letters.map((l, i) => `--- Letter ${i + 1} ---\\n${l}`).join('\\n\\n') : 'none'),\n];\nif (input.previous_draft) parts.push('Previous draft:\\n' + JSON.stringify(input.previous_draft, null, 2));\nif (input.revision_instructions) parts.push('Revision instructions:\\n' + input.revision_instructions);\nreturn [{ json: { prompt: parts.join('\\n\\n') } }];"
       }
     },
     {
@@ -176,18 +140,7 @@
       "main": [
         [
           {
-            "node": "Find Style Letters",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Find Style Letters": {
-      "main": [
-        [
-          {
-            "node": "Build Writer Input",
+            "node": "Load Style Letters",
             "type": "main",
             "index": 0
           }
@@ -216,17 +169,6 @@
         ]
       ]
     },
-    "Embeddings": {
-      "ai_embedding": [
-        [
-          {
-            "node": "Find Style Letters",
-            "type": "ai_embedding",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Gemini Strong": {
       "ai_languageModel": [
         [
@@ -249,6 +191,17 @@
           {
             "node": "Write Draft",
             "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Style Letters": {
+      "main": [
+        [
+          {
+            "node": "Build Writer Input",
+            "type": "main",
             "index": 0
           }
         ]

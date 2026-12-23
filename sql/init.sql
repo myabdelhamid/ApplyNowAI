@@ -1,5 +1,3 @@
-CREATE EXTENSION IF NOT EXISTS vector;
-
 CREATE TABLE app_sessions (
   session_id     text PRIMARY KEY,
   posting_url    text,
@@ -17,6 +15,18 @@ CREATE TABLE IF NOT EXISTS demo_messages (
   id         bigserial PRIMARY KEY,
   session_id text NOT NULL,
   at         timestamptz NOT NULL DEFAULT now()
+);
+
+-- The CV, projects and past letters as whole texts. 00 Ingest Profile replaces the rows with
+-- source 'file'; letters approved in chat have source 'approved' and stay.
+CREATE TABLE IF NOT EXISTS profile_docs (
+  id         bigserial PRIMARY KEY,
+  doc_type   text NOT NULL, -- cv, project or past_letter
+  source     text NOT NULL,
+  title      text,
+  session_id text,
+  content    text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- The stored CV as structured data. One row, replaced by 00 Ingest Profile.

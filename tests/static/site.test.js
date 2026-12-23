@@ -96,7 +96,7 @@ test('the chat looks like a messaging app', () => {
   const css = read('site.css');
   // Bubbles hug their text, the visitor's on the right, with a tail on the last one of a group.
   // The widget only takes a plain colour in its variable; a gradient there leaves the bubble see-through.
-  assert.match(css, /--chat--message--user--background: #0075de;/);
+  assert.match(css, /--chat--message--user--background: #1d5c48;/);
   assert.match(css, /#chat \.chat-message-from-user \{[^}]*background-image: linear-gradient\(/);
   assert.match(css, /\.chat-message-from-user:not\(:has\(\+ \.chat-message-from-user\)\)::after/);
   assert.match(css, /\.chat-message-from-bot:not\(:has\(\+ \.chat-message-from-bot\)\)::after/);
@@ -118,4 +118,24 @@ test('"Working on it…" appears below the dots only after 30 seconds', () => {
   // No other place may show it earlier.
   assert.doesNotMatch(read('site.css'), /Working on it/);
   assert.match(read('site.css'), /#chat \.waiting-text \{/);
+});
+
+test('every id that the page links to exists', () => {
+  const html = read('index.html');
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('the local files that the page uses exist', () => {
+  for (const [, file] of read('index.html').matchAll(/(?:src|href)="([\w-]+\.\w+)"/g)) assert.ok(fs.existsSync(path.join(site, file)), file);
+});
+
+test('the sample button fills in the test posting and never sends it', () => {
+  const page = read('page.js');
+  const posting = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'postings', 'en_engineer.txt'), 'utf8').trim();
+  assert.ok(page.includes(JSON.stringify(posting)));
+  assert.doesNotMatch(page, /\.submit\(|send-button/);
+});
+
+test('the page says that visitors can\'t use their own CV yet', () => {
+  assert.match(read('index.html'), /Can I use my own CV\?<\/dt><dd>Not in this demo/);
 });

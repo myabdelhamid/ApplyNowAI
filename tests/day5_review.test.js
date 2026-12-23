@@ -53,7 +53,7 @@ test('a written draft ends without invented claims', async () => {
 // clean.json plus an AWS match whose quote only says "basics".
 const withAws = {
   ...clean,
-  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Experience with AWS', priority: 'preferred', quotes: ['Cloud: AWS basics (EC2, S3, RDS)'], evidence: 'Cloud: AWS basics (EC2, S3, RDS)', source_chunks: clean.match.matched[0].source_chunks }] },
+  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Experience with AWS', priority: 'preferred', quotes: ['Cloud: AWS basics (EC2, S3, RDS)'], evidence: 'Cloud: AWS basics (EC2, S3, RDS)' }] },
 };
 
 test('overstated claim is caught', async () => {
@@ -130,7 +130,7 @@ test('a letter of 150 to 180 words has the right length', async () => {
 const DOCKER = 'Introduced Docker-based local environments and a GitHub Actions CI pipeline used by 3 teams.';
 const withDocker = {
   ...clean,
-  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Docker', priority: 'preferred', quotes: [DOCKER], evidence: DOCKER, source_chunks: [DOCKER] }] },
+  match: { ...clean.match, matched: [...clean.match.matched, { requirement: 'Docker', priority: 'preferred', quotes: [DOCKER], evidence: DOCKER }] },
 };
 
 test('invented reason around a true fact is caught', async () => {
