@@ -120,7 +120,7 @@ test('demo mode: every message counts towards the daily limit', async () => {
   const [{ n }] = await sql("select count(*)::int as n from demo_messages where at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'");
   await withEnv({ APPLYPILOT_PUBLIC_DEMO: 'true', APPLYPILOT_DAILY_MESSAGE_LIMIT: String(n + 2) }, async () => {
     const id = await session(fixture('en_engineer_match'));
-    assert.match(await chat('Tailor my CV', id), /Have you worked with/);
+    assert.match(await chat('Tailor my CV', id), /I have \d+ questions?:/);
     assert.match(await chat('none', id), /I saved your answers/);
     assert.match(await chat('Tailor my CV', id), /reached today's limit/);
   });

@@ -56,7 +56,7 @@ test('revision is reviewed', async () => {
   assert.ok((await runsOf('apReviewerChk021')) > reviews, 'the Reviewer did not run');
   assert.notEqual(after.draft.cover_letter, before.draft.cover_letter, 'letter not revised');
   assert.ok(new Date(after.updated_at) > new Date(before.updated_at), 'review not saved');
-  assert.match(reply, /Review/);
+  assert.match(reply, /^## What I changed/);
 });
 
 test('question gets an answer', async () => {
