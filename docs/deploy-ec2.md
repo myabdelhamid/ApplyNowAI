@@ -63,7 +63,7 @@ You should see "Hello from Docker!", a Compose version, and 2.0Gi of swap.
 On the server:
 
 ```bash
-git clone https://github.com/myabdelhamid/ApplyPilot.git && cd ApplyPilot
+git clone https://github.com/myabdelhamid/ApplyNowAI.git ApplyPilot && cd ApplyPilot
 openssl rand -hex 32                      # copy this for N8N_ENCRYPTION_KEY
 cp .env.example .env && chmod 600 .env && nano .env
 ```

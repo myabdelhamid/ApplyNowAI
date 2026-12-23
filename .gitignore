@@ -6,3 +6,4 @@ node_modules/
 .DS_Store
 deploy/cloud/.env.cloud
 .taste-skill/
+brag-output/work/
