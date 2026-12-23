@@ -99,10 +99,8 @@ test('the profile is read whole, without vector search', () => {
   for (const f of files) assert.doesNotMatch(raw[f], /vectorStore|embeddings|applypilot_profile/i, f);
 });
 
-test('the Writer and the Reviewer use the same letter length', () => {
-  for (const [f, name] of [['workflows/20_writer.json', 'Write Draft'], ['workflows/21_reviewer.json', 'Check Claims']]) {
-    const prompt = parsed[f].nodes.find((n) => n.name === name).parameters.messages.messageValues[0].message;
-    assert.match(prompt, /150 to 350 words/, f);
-    assert.doesNotMatch(prompt, /\b(180|200)\b/, f);
-  }
+test('the Writer aims for a letter of 150 to 350 words', () => {
+  const prompt = parsed['workflows/20_writer.json'].nodes.find((n) => n.name === 'Write Draft').parameters.messages.messageValues[0].message;
+  assert.match(prompt, /150 to 350 words/);
+  assert.doesNotMatch(prompt, /\b(180|200)\b/);
 });

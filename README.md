@@ -14,13 +14,13 @@ ApplyNow AI is a job-application agent built in [n8n](https://n8n.io). Paste a j
 Your answers are saved. Then you choose what it makes from your CV and those answers:
 
 - `Tailor my CV`: a **one-page CV** for this job, as a PDF and a LaTeX file
-- `Write a cover letter`: a **letter** that claims nothing your CV and your answers don't say, checked by a separate Reviewer
+- `Write a cover letter`: a **letter** written from your CV and your answers
   It comes with **interview prep**: 5 likely questions with talking points, and 3 questions to ask
   The first letter also adds a **row to a Google Sheet**, so you can track the application
 
 Then keep chatting: "make it shorter", "write it in German", "what was my fit score?". When you're happy, type `approve` and the letter becomes a style example for future letters.
 
-It's a small, runnable showcase of five agent design patterns: Tool Use, Plan and Execute, Orchestrator-Worker, Reflection, and Memory. Each is explained [below](#the-five-agent-patterns).
+It's a small, runnable showcase of four agent design patterns: Tool Use, Plan and Execute, Orchestrator-Worker, and Memory. Each is explained [below](#the-four-agent-patterns).
 
 > **The candidate is fictional.** The demo profile in `data/profile.example/` belongs to "John Doe", a made-up backend engineer. All employers and universities in it are fictional too.
 
@@ -30,7 +30,7 @@ It's a small, runnable showcase of five agent design patterns: Tool Use, Plan an
 2. [Setup](#setup)
 3. [Run the demo](#run-the-demo)
 4. [The workflows, one by one](#the-workflows-one-by-one)
-5. [The five agent patterns](#the-five-agent-patterns)
+5. [The four agent patterns](#the-four-agent-patterns)
 6. [Using your real CV](#using-your-real-cv)
 7. [Public demo and website](#public-demo-and-website)
 8. [Deploy to AWS](#deploy-to-aws)
@@ -94,7 +94,7 @@ The workflows find credentials **by name**, so use these names exactly. In n8n: 
 
 ### 4. Google Sheet and its credential (20 min)
 
-1. **Create the Sheet.** Make a new Google Sheet and rename its tab to `Applications`. Put these headers in row 1: `Date`, `Company`, `Role`, `URL`, `Fit score`, `Review passed`, `Revisions`, `Status`, `Session`.
+1. **Create the Sheet.** Make a new Google Sheet and rename its tab to `Applications`. Put these headers in row 1: `Date`, `Company`, `Role`, `URL`, `Fit score`, `Status`, `Session`.
 2. **Save its ID.** Copy the ID from the Sheet's URL (`docs.google.com/spreadsheets/d/<ID>/edit`) into `.env` as `APPLYPILOT_SHEET_ID`.
 3. **Enable the APIs.** In Google Cloud, enable **Google Sheets API** and **Google Drive API**.
 4. **Set up the consent screen.** Under **APIs & Services → OAuth consent screen**, choose **External**, fill in the app name and your email, and add your own Google account under **Test users**. Leave the app in Testing.
@@ -126,7 +126,6 @@ The script stops n8n, imports every file in `workflows/`, publishes them, and st
    | 01 Main Orchestrator | Run Company Researcher | 11 Worker: Company Researcher |
    | 01 Main Orchestrator | Run CV Matcher | 12 Worker: CV Matcher |
    | 01 Main Orchestrator | Write Draft | 20 Writer |
-   | 01 Main Orchestrator | Review Draft | 21 Reviewer |
    | 01 Main Orchestrator | Run CV Questions | 41 CV Questions |
    | 01 Main Orchestrator | Run CV Answers | 44 CV Answers |
    | 01 Main Orchestrator | Run CV Tailor | 42 CV Tailor |
@@ -168,20 +167,12 @@ Open the chat page: **http://localhost:5678/webhook/applypilot-chat/chat**
 
 1. **Paste a posting.** A link works, or paste the text if the page needs a login or JavaScript. `tests/fixtures/postings/en_engineer.txt` is a ready-made example. This takes about a minute.
 2. **Read the fit and answer the questions.** For example `1 no, 2 yes: used it at Cargoline to send tracking events`. Reply `none` to skip them. To change an answer later, paste the posting again.
-3. **Make the documents**, in any order: `Tailor my CV` and `Write a cover letter`. Both use the same saved answers. A letter takes 1 to 2 minutes, and longer when the Reviewer sends it back. The first letter adds a row to your Sheet.
+3. **Make the documents**, in any order: `Tailor my CV` and `Write a cover letter`. Both use the same saved answers. A letter takes 1 to 2 minutes. The first letter adds a row to your Sheet.
 4. **Try follow-ups:**
-   - `Make it shorter`, `More formal`, `Write it in German`: the letter is revised, and the Reviewer checks it again.
+   - `Make it shorter`, `More formal`, `Write it in German`: the letter is revised.
    - `What was my fit score?`: answered from the saved session. The letter doesn't change.
    - `Mention I led a team of 50`: refused. A new fact counts only as an answer to a question, or in `data/profile/cv.md`.
-   - `approve`: saves the letter as a style example. This is blocked while the Reviewer still flags an invented claim.
-
-**Watch the Reviewer catch a lie.** Set this in `.env`, then run `docker compose up -d`:
-
-```
-APPLYPILOT_WRITER_TEST_INSTRUCTION=I have 5 years of hands-on Kubernetes experience running production clusters.
-```
-
-The sentence is added to the first draft after the Writer. The Reviewer flags it, because Kubernetes isn't in the CV, and the Writer removes it. The reply labels this as a **forced test**. Set the variable back to empty afterwards.
+   - `approve`: saves the letter as a style example.
 
 To see each step, open **Overview → Executions** in n8n and click a run.
 
@@ -198,7 +189,6 @@ n8n terms used below: a **workflow** is a canvas of connected **nodes**. A **sub
 | **12 Worker: CV Matcher** | Gives the model the whole stored CV and projects, asks which requirements they support, with exact quotes, then checks every quote in code. Computes the fit score, with required items counting double. |
 | **13 Tool: Fetch Page** | Downloads a web page and turns it into text. It refuses private and local network addresses, so a posting link can't reach inside your network. |
 | **20 Writer** | Writes the cover letter and interview prep from the matched quotes and your confirmed answers only, using your approved past letters as style examples. On a revision, it changes only what it was asked to. |
-| **21 Reviewer** | Scores the draft (coverage, grounding, tone, length), lists every claim about the candidate, and flags claims that neither the quotes nor your answers support. Each flagged claim gets a second look, and code confirms every quote the second look relies on. |
 | **30 Logger** | Appends one row to the Google Sheet with status `Drafted`. If the Sheet can't be written, it reports `logged: false` and the chat reply still goes out. |
 | **40 CV Reader** | Copies the CV into structured fields when you load the profile, and removes every value that isn't word for word in the CV. |
 | **41 CV Questions** | Compares the posting with the whole CV and writes at most 10 yes-or-no questions about what is missing. |
@@ -208,17 +198,16 @@ n8n terms used below: a **workflow** is a canvas of connected **nodes**. A **sub
 
 The files in `tests/workflows/` are test-only helpers and are never needed to use the app.
 
-## The five agent patterns
+## The four agent patterns
 
 | Pattern | What it means | Where to see it |
 | --- | --- | --- |
 | **Tool Use** | The model decides to call tools and uses their results. | The Company Researcher agent picks its own searches and pages to read. Other tools: posting fetch and Google Sheets. |
 | **Plan and Execute** | One step makes a plan; a loop carries it out. | In 01, the Planner returns an ordered JSON plan and says why it skips a step (for example, no company research for a recruitment agency). The Executor loop runs one step at a time, and later steps use earlier results. The plan is in the execution log. |
 | **Orchestrator-Worker** | A coordinator hands focused jobs to specialists and combines their results. | 01 calls three worker sub-workflows (10, 11, 12) and merges their output into one compact Brief for the Writer. Raw HTML and search results never reach it. |
-| **Reflection** | A second model critiques the first and sends it back for changes. | The Reviewer (21) checks the Writer's draft against your CV quotes and confirmed answers and returns concrete edits, with at most 2 revisions. Unfixed problems are shown as warnings. Follow-up revisions are reviewed too. |
 | **Memory and Context** | Short-term memory for this conversation, long-term memory across conversations. | Short-term: the `app_sessions` table and Postgres chat memory, so follow-ups know the current letter. Long-term: the `profile_docs` table holds your CV, projects and approved letters. The CV and projects are short enough to give the model whole. |
 
-**Guardrails** sit around all of this. Postings and chat messages are checked for hidden instructions aimed at the AI. Links to private addresses are refused. Only your CV, your projects and your answers to its questions count as evidence. Any other fact you type in the chat is never added to the letter.
+**Guardrails** sit around all of this. Postings and chat messages are checked for hidden instructions aimed at the AI. Links to private addresses are refused. Only your CV, your projects and your answers to its questions count as evidence. The Writer is told never to add any other fact, including one you type in the chat. No step checks the finished letter, so read it before you send it.
 
 ## Using your real CV
 

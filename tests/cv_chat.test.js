@@ -61,8 +61,7 @@ describe('chat', { concurrency: 3 }, () => {
     const letter = section(await chat('Write a cover letter', id), 'Cover letter');
     assert.match(letter, /Kafka/);
     assert.doesNotMatch(letter, /Kubernetes/);
-    const [{ review, brief }] = await sql(`select review, brief from app_sessions where session_id = ${quote(id)}`);
-    assert.deepEqual(review.fabricated_claims, []);
+    const [{ brief }] = await sql(`select brief from app_sessions where session_id = ${quote(id)}`);
     assert.ok(brief.match.gaps.some((g) => /Kafka/.test(g)), 'the match must stay as it was');
 
     // The answers are kept, so the CV can be made again, also after the letter.
@@ -70,8 +69,8 @@ describe('chat', { concurrency: 3 }, () => {
 
     // A new posting starts fresh.
     await chat(engineerText, id);
-    const [fresh] = await sql(`select cv, draft, review, brief from app_sessions where session_id = ${quote(id)}`);
-    assert.deepEqual([fresh.cv.status, fresh.cv.answers, fresh.draft, fresh.review, fresh.brief.answers], ['asking', [], null, null, undefined]);
+    const [fresh] = await sql(`select cv, draft, brief from app_sessions where session_id = ${quote(id)}`);
+    assert.deepEqual([fresh.cv.status, fresh.cv.answers, fresh.draft, fresh.brief.answers], ['asking', [], null, undefined]);
   });
 
   test('when the CV covers everything, both documents are offered at once (C2)', async () => {

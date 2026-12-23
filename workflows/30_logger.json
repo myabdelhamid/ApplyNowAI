@@ -45,7 +45,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// One row for the Applications tab. The keys are the column headers.\nconst a = $json;\nreturn [{ json: {\n  Date: new Date().toISOString().slice(0, 10),\n  Company: a.company ?? '',\n  Role: a.role ?? '',\n  URL: a.url ?? '',\n  'Fit score': a.fit_score ?? '',\n  'Review passed': a.review_passed ? 'yes' : 'no',\n  Revisions: a.revisions ?? 0,\n  Status: 'Drafted',\n  // Lets you find the chat again, and lets the tests find and remove their own rows.\n  Session: a.session ?? '',\n} }];"
+        "jsCode": "// One row for the Applications tab. The keys are the column headers.\nconst a = $json;\nreturn [{ json: {\n  Date: new Date().toISOString().slice(0, 10),\n  Company: a.company ?? '',\n  Role: a.role ?? '',\n  URL: a.url ?? '',\n  'Fit score': a.fit_score ?? '',\n  Status: 'Drafted',\n  // Lets you find the chat again, and lets the tests find and remove their own rows.\n  Session: a.session ?? '',\n} }];"
       }
     },
     {

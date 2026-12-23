@@ -14,10 +14,10 @@ test.beforeEach(() => sqlRun('delete from demo_messages'));
 test.after(() => sqlRun('delete from demo_messages'));
 
 test('approve is turned off in the public demo', async () => {
-  // A session with a clean draft, which approve would normally store.
+  // A session with a letter, which approve would normally store.
   const id = newSessionId();
-  await sqlRun(`insert into app_sessions (session_id, draft, review) values (${q(id)},
-    '{"cover_letter": "Dear team, this is a demo letter. Kind regards, John Doe"}', '{"fabricated_claims": []}')`);
+  await sqlRun(`insert into app_sessions (session_id, draft) values (${q(id)},
+    '{"cover_letter": "Dear team, this is a demo letter. Kind regards, John Doe"}')`);
   const reply = await demo(0, () => chat('approve', id));
   assert.match(reply, /turned off in the public demo/);
   const rows = await sql(`select 1 from profile_docs where source = 'approved' and session_id = ${q(id)}`);

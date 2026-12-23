@@ -155,8 +155,8 @@ test('open questions are shown again, with the way to skip them', () => {
 
 test('the agent works without a letter, and knows the confirmed answers', () => {
   const brief = { posting: {}, match: { matched: [], gaps: ['Kafka', 'Go'] }, answers: { confirmed: [{ requirement: 'Kafka', quote: 'q' }], gaps: ['Go'] } };
-  const context = JSON.parse(run(main, 'Follow-up Context', { brief, draft: null, review: null }).context);
-  assert.deepEqual([context.cover_letter, context.review, context.gaps, context.confirmed_answers.length], [null, null, ['Go'], 1]);
+  const context = JSON.parse(run(main, 'Follow-up Context', { brief, draft: null }).context);
+  assert.deepEqual([context.cover_letter, context.gaps, context.confirmed_answers.length], [null, ['Go'], 1]);
 });
 
 test('a long row of digits does not hold up the chat', () => {

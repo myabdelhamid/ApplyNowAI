@@ -8,19 +8,18 @@ This is the original spec, updated to match the app as built. Two sections stay 
 
 ApplyNow AI is a chat-based job application agent built in n8n: the user pastes a job posting URL (or the posting text) and gets back a fit analysis and questions about what the CV leaves out. From the CV and the answers it then makes, on request, a one-page CV and a cover letter with interview prep. The first letter is logged to a Google Sheet. Follow-up messages ("make it shorter", "more formal", "write it in German") revise the letter.
 
-The project exists to demonstrate five agent design patterns in one small, demo-able system, first built in about one week by a first-time n8n user.
+The project exists to demonstrate four agent design patterns in one small, demo-able system, first built in about one week by a first-time n8n user.
 
 | Pattern | Where it lives in ApplyNow AI |
 | --- | --- |
 | Tool Use | Fetch the posting URL, web search about the company (the researcher agent decides what to search), read and write Google Sheets, read and write the stored profile |
 | Plan and Execute | A Planner LLM step turns the posting into an ordered JSON plan; an Executor loop runs each step and passes earlier results into later ones |
 | Orchestrator-Worker | The main workflow delegates to three worker sub-workflows (Posting Analyzer, Company Researcher, CV Matcher) and combines their outputs into one brief for the later steps |
-| Reflection | A Reviewer sub-workflow scores the draft against the posting and the CV evidence, flags invented claims, and sends it back for revision (max 2 revisions) |
 | Memory and Context | Short-term: Postgres chat memory per session plus a session state table. Long-term: a Postgres table with the user's CV, projects and approved past letters as whole texts |
 
 **Inputs:** a job posting URL or pasted posting text, via the n8n chat window.
 
-**Outputs (in chat):** fit score with matched requirements and gaps, up to 10 questions, a one-page CV (PDF and LaTeX), cover letter, 5 likely interview questions with talking points, 3 questions to ask the interviewer, and any reviewer warnings.
+**Outputs (in chat):** fit score with matched requirements and gaps, up to 10 questions, a one-page CV (PDF and LaTeX), cover letter, 5 likely interview questions with talking points, and 3 questions to ask the interviewer.
 
 ## Instructions for Claude Code
 
@@ -90,7 +89,6 @@ applypilot/
     ├── 12_worker_cv_matcher.json
     ├── 13_tool_fetch_page.json
     ├── 20_writer.json
-    ├── 21_reviewer.json
     ├── 30_logger.json
     ├── 40_cv_reader.json
     ├── 41_cv_questions.json
@@ -107,7 +105,7 @@ A new posting goes through the planner and the three workers, and ends with ques
 
 ## Workflows
 
-ApplyNow AI is fourteen n8n workflows: one main orchestrator (01), one ingestion workflow (00), one that serves files (43), and eleven sub-workflows that start with a "When Executed by Another Workflow" trigger.
+ApplyNow AI is thirteen n8n workflows: one main orchestrator (01), one ingestion workflow (00), one that serves files (43), and ten sub-workflows that start with a "When Executed by Another Workflow" trigger.
 
 ### 00 Ingest Profile (run manually)
 
@@ -132,7 +130,7 @@ The entry point and the Plan-and-Execute core.
 7. **Executor loop:** Split Out the plan steps, then Loop Over Items. A Switch on `step.action` routes each step to Execute Workflow for the matching worker. Each step gets only what it needs from earlier results, and a Code node collects all results at the end (see [n8n-notes.md](n8n-notes.md)). If the analyzer finds no requirements or responsibilities, the run stops: the text isn't a posting.
 8. **Synthesize:** a Code node builds a compact `Brief` from `state` (posting requirements, company summary, matched evidence, gaps). Raw HTML and search results are dropped here.
 9. **Questions:** save the Brief, which clears the old answers and letter, Execute Workflow 41 CV Questions, save the questions, and reply with the fit and the questions. Execute Workflow 44 CV Answers reads the answers and saves them. The steps below run when the user asks for a letter; "Tailor my CV" runs Execute Workflow 42 CV Tailor from the same answers. Both wait while questions are open.
-10. **Write and review loop:** Execute Workflow 20 Writer, then Execute Workflow 21 Reviewer. An IF node checks `review.pass`. On fail with `iteration < 2`, call the Writer again with `revision_instructions`. Otherwise continue and attach any open issues as warnings.
+10. **Write:** Execute Workflow 20 Writer. A requested change also sends the previous draft and `revision_instructions`.
 11. **Save:** update the letter in `app_sessions`; for the first letter, Execute Workflow 30 Logger.
 12. **Respond** to the chat with the formatted output.
 
@@ -156,13 +154,9 @@ Input: a URL. Downloads the page and returns its text. Private and local address
 
 Input: `Brief`, optional `revision_instructions`, optional user preferences from the chat (language, length, tone). Also loads 2 past letters, approved ones first and newest first, as style examples. Returns a `Draft`.
 
-### 21 Reviewer (Reflection)
-
-Input: `Draft` and `Brief`. One LLM Chain at temperature 0 lists every claim and scores the draft. It checks requirement coverage, factual grounding against CV evidence, tone, length, and language. Any claim not backed by `CvMatch.matched` evidence or a confirmed answer gets a second look in the whole CV and projects, and is cleared only if code finds the supporting quote there. Everything else goes into `fabricated_claims`. Code sets the grounding score and `pass`, never the model.
-
 ### 30 Logger
 
-Appends one row to the Google Sheet: date, company, role, URL, fit score, review passed (yes/no), number of revisions, status (`Drafted`), session. If the Sheet can't be written, it returns `logged: false`. The user updates status by hand later (Applied, Interview, Rejected, Offer).
+Appends one row to the Google Sheet: date, company, role, URL, fit score, status (`Drafted`), session. If the Sheet can't be written, it returns `logged: false`. The user updates status by hand later (Applied, Interview, Rejected, Offer).
 
 ### 40 CV Reader
 
@@ -243,7 +237,7 @@ Allowed actions: `analyze_posting`, `research_company`, `match_cv`. The Planner 
 
 `evidence` is the quotes joined into one text. An empty profile also gives a `warning`.
 
-**Brief** (built by a Code node in 01, sent to Writer and Reviewer): `{posting: PostingAnalysis, company: CompanyResearch summary fields, match: CvMatch, user_prefs: {language?, length?, tone?}, answers?: {confirmed: [{requirement, quote}], gaps: [string]}}`. `answers` is added once 44 has read the answers.
+**Brief** (built by a Code node in 01, sent to the Writer): `{posting: PostingAnalysis, company: CompanyResearch summary fields, match: CvMatch, user_prefs: {language?, length?, tone?}, answers?: {confirmed: [{requirement, quote}], gaps: [string]}}`. `answers` is added once 44 has read the answers.
 
 **Draft** (20 Writer)
 
@@ -258,31 +252,17 @@ Allowed actions: `analyze_posting`, `research_company`, `match_cv`. The Planner 
 }
 ```
 
-**Review** (21 Reviewer)
-
-```json
-{
-  "pass": true,
-  "scores": {"requirement_coverage": 0, "factual_grounding": 0, "tone": 0, "length": 0},
-  "issues": ["string"],
-  "fabricated_claims": ["string"],
-  "revision_instructions": "string"
-}
-```
-
-Scores are 1–5. `pass` is true only if `fabricated_claims` is empty and every score is at least 4.
-
 **Database tables** (`sql/init.sql`)
 
 | Table | Columns |
 | --- | --- |
-| `app_sessions` | `session_id` (text, primary key), `posting_url`, `brief` (jsonb), `draft` (jsonb), `review` (jsonb), `revisions` (int), `review_history` (jsonb), `cv` (jsonb: questions and answers), `approved_at`, `updated_at` |
+| `app_sessions` | `session_id` (text, primary key), `posting_url`, `brief` (jsonb), `draft` (jsonb), `cv` (jsonb: questions and answers), `approved_at`, `updated_at` |
 | `profile_docs` | `id`, `doc_type` (`cv`, `project` or `past_letter`), `source`, `title`, `session_id`, `content`, `created_at` |
 | `cv_master` | `id` (always 1), `content` (jsonb), `updated_at` |
 | `cv_files` | `id` (uuid), `session_id`, `pdf`, `tex`, `created_at` |
 | `demo_messages` | `id`, `session_id`, `at` |
 | `app_chat_histories` | Created by the Postgres Chat Memory node |
-| Google Sheet `Applications` | Date, Company, Role, URL, Fit score, Review passed, Revisions, Status, Session |
+| Google Sheet `Applications` | Date, Company, Role, URL, Fit score, Status, Session |
 
 ## Memory and context management
 
@@ -291,16 +271,16 @@ ApplyNow AI keeps three layers of memory, and every LLM step receives only the s
 | Layer | Storage | What it holds | Who reads it |
 | --- | --- | --- | --- |
 | Short-term chat memory | Postgres Chat Memory node, keyed by `sessionId`, window of 10 messages | The conversation in the current chat session | Follow-up agent in 01 |
-| Session state | `app_sessions` table | The latest Brief, questions, answers, Draft and Review for the session | Follow-up branch, so "make it shorter" edits the right letter without re-running research |
-| Long-term memory | `profile_docs` and `cv_master` tables | CV, projects, past letters, and the CV as structured data | CV Matcher and Reviewer (CV and projects), Writer (past letters as style examples), CV Questions and CV Tailor (structured CV) |
+| Session state | `app_sessions` table | The latest Brief, questions, answers and Draft for the session | Follow-up branch, so "make it shorter" edits the right letter without re-running research |
+| Long-term memory | `profile_docs` and `cv_master` tables | CV, projects, past letters, and the CV as structured data | CV Matcher (CV and projects), Writer (past letters as style examples), CV Questions and CV Tailor (structured CV) |
 
-**Writing to long-term memory:** when the user replies "approve" or "final" as the whole message, 01 inserts the cover letter into `profile_docs` as a past letter, unless the Reviewer still flags an invented claim. Over time the Writer gets better style examples.
+**Writing to long-term memory:** when the user replies "approve" or "final" as the whole message, 01 inserts the cover letter into `profile_docs` as a past letter. Over time the Writer gets better style examples.
 
 **Context rules:**
 
 - Raw posting HTML never goes past the fetch step; only cleaned text, truncated to about 12,000 characters.
 - Search results stay inside worker 11; only the structured `CompanyResearch` comes out.
-- The Writer and Reviewer get the compact `Brief`, not the full `state`.
+- The Writer gets the compact `Brief`, not the full `state`.
 - The CV and projects are given to the model whole. They are a few thousand characters, so search would only risk missing evidence.
 - The chat memory window is 10 messages; older turns drop off, and session state carries anything that must survive.
 
@@ -319,7 +299,6 @@ These are the key rules of each prompt. The full text is in the node's system me
 | CV Answers | Cheap, temperature 0 | Yes, no or unclear for each question. Descriptions only in the user's own words. |
 | CV Tailor | Strong, temperature 0, for the writer and the judge | Choose, order and word the lines. Never say more than the source. |
 | Writer | Strong, temperature 0.6 | Use only facts from `match.matched`, `answers.confirmed` and `company`. Lead with the strongest quoted result, cover required matches first, use one specific fact about the role or company. 150–350 words unless the user asked otherwise. Write in the posting's language unless the user asked otherwise. No clichés like "I am writing to apply". List every factual claim about the candidate in `claims_used`. |
-| Reviewer | Strong, temperature 0 | List every claim in the draft, ignoring `claims_used`, and check it against `match.matched` and `answers.confirmed`; anything unsupported goes to `fabricated_claims`. Score coverage, grounding, tone, length 1–5. Write `revision_instructions` as concrete edits, not general advice. |
 | Follow-up agent | Strong, temperature 0.5 | Answer from the stored result, or give the Writer one clear instruction. Never write the letter itself. List new facts from the chat separately, so they stay out of the letter. |
 
 ## Error handling and guardrails
@@ -332,7 +311,6 @@ Every failure should degrade to a useful answer or a clear question to the user,
 | Fetched page has under about 500 characters of text | Same as above (likely a JavaScript-rendered page) |
 | Tavily error or no results | Worker 11 returns `research_available: false`; the run continues and the Writer leaves out company-specific lines |
 | LLM returns invalid JSON | Structured Output Parser with auto-fix on. Most model steps also use "Retry on fail" with 2 tries |
-| Reflection loop | Hard cap of 2 revisions, tracked in `iteration`; after that, return the last draft with the reviewer's open issues as warnings |
 | Researcher agent loops on tools | Max iterations set on the AI Agent node (6) |
 | Empty profile | Worker 12 returns all requirements as gaps plus a warning: "Profile not loaded, run 00 Ingest Profile" |
 | Google Sheets write fails | Log the error, still return the result to the user |
@@ -341,14 +319,14 @@ Every failure should degrade to a useful answer or a clear question to the user,
 
 **Guardrails:**
 
-- The no-fabrication rule is enforced twice: in the Writer prompt and by the Reviewer. Inventing experience in a cover letter is the worst failure this system can have.
+- The Writer gets only checked quotes and confirmed answers, and its prompt forbids anything stronger. No step checks the finished letter, so the user should read it before sending. Inventing experience in a cover letter is the worst failure this system can have.
 - The agent never sends applications or emails. It only drafts; the user applies.
 - Postings and chat messages are checked for instructions aimed at the AI.
 - Personal data (CV) stays in your own Postgres; the steps that need it send the CV and projects to the LLM provider.
 
 ## Build order and acceptance tests
 
-_The original plan, kept as written. All milestones are built except the video. The CV feature came later: see the [finished plans](archive/plans/README.md)._
+_The original plan, kept as written. All milestones were built except the video. The Reviewer from day 5 was removed later. The CV feature came later: see the [finished plans](archive/plans/README.md)._
 
 Build in seven milestones, one per day; each one must pass its test before the next begins.
 

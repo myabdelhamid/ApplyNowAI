@@ -1,4 +1,4 @@
-// The Writer and the Reviewer work from the same confirmed answers. Runs their code without n8n or a model.
+// The Writer works from the confirmed answers. Runs its code without n8n or a model.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,11 +12,6 @@ const writer = (over) => {
   const { prompt } = new Function('$', '$input', node('20_writer.json', 'Build Writer Input').jsCode)(() => ({ first: () => ({ json: { brief: brief(over) } }) }), { all: () => [] })[0].json;
   return JSON.parse(prompt.slice(prompt.indexOf('{'), prompt.indexOf('\n\nPast letters'))).candidate;
 };
-const reviewer = (over) => {
-  const text = node('21_reviewer.json', 'Check Claims').text;
-  const expression = text.slice(text.indexOf('{{', text.indexOf('Brief:')) + 2, text.lastIndexOf('}}'));
-  return JSON.parse(new Function('$json', `return (${expression});`)({ brief: brief(over) })).candidate;
-};
 
 test('the Writer gets the confirmed answers, and only the gaps that remain', () => {
   const c = writer({ answers: { confirmed: [KAFKA], gaps: ['Kubernetes'] } });
@@ -25,13 +20,8 @@ test('the Writer gets the confirmed answers, and only the gaps that remain', () 
 
 test('without answers, the brief is as before', () => {
   assert.deepEqual([writer({}).confirmed, writer({}).gaps], [[], ['Kafka', 'Kubernetes']]);
-  assert.deepEqual(reviewer({}).confirmed, []);
 });
 
-test('the Reviewer checks against the same answers', () => {
-  assert.deepEqual(reviewer({ answers: { confirmed: [KAFKA], gaps: [] } }).confirmed, [KAFKA]);
-});
-
-test('both prompts name the answers as an allowed source', () => {
-  for (const [file, name] of [['20_writer.json', 'Write Draft'], ['21_reviewer.json', 'Check Claims']]) assert.match(node(file, name).messages.messageValues[0].message, /candidate\.confirmed/, file);
+test('the prompt names the answers as an allowed source', () => {
+  assert.match(node('20_writer.json', 'Write Draft').messages.messageValues[0].message, /candidate\.confirmed/);
 });

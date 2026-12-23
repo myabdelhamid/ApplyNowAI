@@ -5,9 +5,8 @@ const { promisify } = require('node:util');
 
 const run = promisify(execFile);
 
-// POSTs JSON to n8n. Uses node:http because fetch gives up after 5 minutes,
-// and a run with two revisions can take about 8. agent: false opens a fresh
-// connection each time, so no reused socket points at an n8n container that has restarted.
+// POSTs JSON to n8n. Uses node:http because fetch gives up after 5 minutes.
+// agent: false opens a fresh connection each time, so no reused socket points at an n8n container that has restarted.
 function post(path, body, timeoutMs = 0) {
   return new Promise((resolve, reject) => {
     const req = http.request(`http://localhost:5678${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, agent: false, timeout: timeoutMs }, (res) => {

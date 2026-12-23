@@ -15,11 +15,8 @@ const agent = { output: { kind: 'revision', reply: 'Shortened.', new_facts: [FAC
 const work = (company) => ({
   brief: { posting: { nice_to_have: [] }, company, match: { fit_score: 80, matched: [], gaps: [] } },
   draft: { cover_letter: 'Dear team', interview_prep: { likely_questions: [], questions_to_ask: [] } },
-  review: { pass: true, fabricated_claims: [], issues: [], scores: { requirement_coverage: 5, factual_grounding: 5, tone: 5, length: 5 } },
-  history: [[]],
-  iteration: 0,
 });
-const buildReply = (json, outputs) => new Function('$', '$json', node('Build Reply').parameters.jsCode)(dollar(outputs), json)[0].json.output;
+const buildReply = ({ brief, draft }, outputs) => new Function('$', '$json', node('Build Reply').parameters.jsCode)(dollar({ 'Writer Input': { brief }, ...outputs }), draft)[0].json.output;
 const answerReply = (json, outputs) => {
   const expression = node('Answer Reply').parameters.assignments.assignments[0].value.replace(/^=\{\{|\}\}$/g, '');
   return new Function('$', '$json', `return (${expression});`)(dollar(outputs), json);
@@ -92,25 +89,24 @@ for (const [name, run] of [
 }
 
 // What the visitor sees: results, not how the agents got there.
-const full = (letter, config = {}, extra = {}, posting = {}) => {
+const full = (letter, posting = {}) => {
   const w = work({ research_available: false });
   w.brief.posting = { nice_to_have: [], role_title: 'Backend Engineer (Python)', ...posting };
   w.draft.cover_letter = letter;
-  return buildReply({ ...w, ...extra }, { ...session(null), Config: { public_demo: false, ...config } });
+  return buildReply(w, { ...session(null), Config: { public_demo: false } });
 };
 const LETTER = 'Dear Hiring Team,\n\nI built 12 REST APIs.\n\nKind regards,\nJohn Doe';
 
 test('the reply to a first letter starts with the letter, not with how the agents worked', () => {
-  const reply = full(LETTER, {}, { history: [['invented claim'], []], iteration: 1 });
+  const reply = full(LETTER);
   assert.match(reply, /^## Cover letter/);
   assert.match(reply, /Reply "Tailor my CV" to get a one-page CV for this job\.$/);
-  assert.doesNotMatch(reply, /## Fit|What I changed|How I worked|\*\*Plan\*\*|Review:|Scores:|Caught and removed/);
+  assert.doesNotMatch(reply, /## Fit|What I changed|How I worked|\*\*Plan\*\*|## Warnings/);
 });
 
-test('a revision shows no review scores either', () => {
+test('a changed letter starts with what changed', () => {
   const reply = buildReply(work({ research_available: false }), change(false));
   assert.match(reply, /^## What I changed/);
-  assert.doesNotMatch(reply, /Review:|Scores:/);
 });
 
 test('a first letter asked for in other words is not called a change', () => {
@@ -119,15 +115,10 @@ test('a first letter asked for in other words is not called a change', () => {
   assert.match(reply, /\*\*Not added:\*\*/);
 });
 
-test('a letter that failed the review still gets its warnings', () => {
-  const review = { pass: false, fabricated_claims: ['5 years of Kubernetes'], issues: ['Too long'], scores: {} };
-  assert.match(full(LETTER, {}, { review }), /## Warnings\n\n- Unsupported claim still in the letter: "5 years of Kubernetes"[^\n]*\n- Too long/);
-});
-
-test('a forced test says so and shows what was caught', () => {
-  const reply = full(LETTER, { writer_test_instruction: 'I know Kubernetes.' }, { history: [['I know Kubernetes.'], []], iteration: 1 });
-  assert.match(reply, /^## Forced test\n/);
-  assert.match(reply, /\*\*Caught and removed\*\*\n- "I know Kubernetes\." \(draft 1\)/);
+test('a profile that is not loaded is said with the letter', () => {
+  const w = work({ research_available: false });
+  w.brief.match.warning = 'Profile not loaded, run 00 Ingest Profile';
+  assert.match(buildReply(w, { ...session(null), Config: { public_demo: false } }), /## Warnings\n\n- Profile not loaded/);
 });
 
 test('the letter reads like an email', () => {
@@ -138,7 +129,7 @@ test('the letter reads like an email', () => {
 
 test('the subject follows the language of the letter, not of the posting', () => {
   const german = 'Sehr geehrtes Hiring-Team,\n\nText.\n\nMit freundlichen Grüßen\nJohn Doe';
-  assert.match(full(german, {}, {}, { posting_language: 'en' }), /\*\*Subject:\*\* Bewerbung als Backend Engineer \(Python\): John Doe\n/);
+  assert.match(full(german, { posting_language: 'en' }), /\*\*Subject:\*\* Bewerbung als Backend Engineer \(Python\): John Doe\n/);
 });
 
 test('a letter without a separate name line gets a subject without a name', () => {

@@ -26,7 +26,7 @@ test('profile_docs exists', async () => {
 test('app_sessions has the design columns', async () => {
   const rows = await sql("select column_name from information_schema.columns where table_name = 'app_sessions'");
   const columns = rows.map((row) => row.column_name);
-  for (const column of ['session_id', 'posting_url', 'brief', 'draft', 'review', 'revisions', 'review_history', 'approved_at', 'updated_at']) {
+  for (const column of ['session_id', 'posting_url', 'brief', 'draft', 'approved_at', 'updated_at']) {
     assert.ok(columns.includes(column), `missing ${column}`);
   }
 });

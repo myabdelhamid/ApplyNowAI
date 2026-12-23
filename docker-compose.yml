@@ -50,9 +50,6 @@ services:
       # Public demo: approve stores nothing, and a daily cap applies to every message (0 = no cap).
       APPLYPILOT_PUBLIC_DEMO: ${APPLYPILOT_PUBLIC_DEMO:-}
       APPLYPILOT_DAILY_MESSAGE_LIMIT: ${APPLYPILOT_DAILY_MESSAGE_LIMIT:-}
-      # Test and demo only: a false sentence added to the first draft, or to every draft.
-      APPLYPILOT_WRITER_TEST_INSTRUCTION: ${APPLYPILOT_WRITER_TEST_INSTRUCTION:-}
-      APPLYPILOT_WRITER_TEST_EVERY_ITERATION: ${APPLYPILOT_WRITER_TEST_EVERY_ITERATION:-}
       # The Read Files node may only read the profile folder.
       N8N_RESTRICT_FILE_ACCESS_TO: /data/profile
     volumes:

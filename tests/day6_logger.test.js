@@ -17,7 +17,7 @@ test('logs a row', { skip }, async () => {
   const session = newSessionId();
   const out = await runWorkflow('apLoggerSheet030', {
     company: 'Logger Test GmbH', role: 'Backend Engineer', url: 'https://example.com/job',
-    fit_score: 72, review_passed: true, revisions: 1, session,
+    fit_score: 72, session,
   });
   assert.equal(out.logged, true, JSON.stringify(out));
   const [row, ...extra] = await rowsFor(session);
@@ -26,8 +26,6 @@ test('logs a row', { skip }, async () => {
   assert.equal(row.Role, 'Backend Engineer');
   assert.equal(row.URL, 'https://example.com/job');
   assert.equal(String(row['Fit score']), '72');
-  assert.equal(row['Review passed'], 'yes');
-  assert.equal(String(row.Revisions), '1');
   assert.equal(row.Status, 'Drafted');
   assert.match(String(row.Date), /^\d{4}-\d{2}-\d{2}$/);
 });

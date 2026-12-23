@@ -11,8 +11,7 @@ const q = (text) => `'${String(text).replaceAll("'", "''")}'`;
 
 const session = async (id) => (await sql(`select * from app_sessions where session_id = ${q(id)}`))[0];
 const approvedRows = (id) => sql(`select content from profile_docs where source = 'approved' and session_id = ${q(id)}`);
-const runsOf = async (workflowId) => (await sql(`select count(*)::int as n from execution_entity where "workflowId" = '${workflowId}'`))[0].n;
-const analyzerRuns = () => runsOf('apWorkerAnalyz10');
+const analyzerRuns = async () => (await sql(`select count(*)::int as n from execution_entity where "workflowId" = 'apWorkerAnalyz10'`))[0].n;
 
 // One full posting run, then every test starts from its own copy of that session.
 let template;
@@ -24,8 +23,8 @@ test.before(async () => {
 
 async function setupRun() {
   const id = newSessionId();
-  await sqlRun(`insert into app_sessions (session_id, posting_url, brief, draft, review, revisions, review_history, approved_at, cv, updated_at)
-    select ${q(id)}, posting_url, brief, draft, review, revisions, review_history, null, cv, now() from app_sessions where session_id = ${q(template)}`);
+  await sqlRun(`insert into app_sessions (session_id, posting_url, brief, draft, approved_at, cv, updated_at)
+    select ${q(id)}, posting_url, brief, draft, null, cv, now() from app_sessions where session_id = ${q(template)}`);
   return id;
 }
 
@@ -46,16 +45,13 @@ test('make it shorter', async () => {
   assert.equal(await analyzerRuns(), runs, 'a worker ran again');
 });
 
-test('revision is reviewed', async () => {
+test('a tone change is saved', async () => {
   const id = await setupRun();
   const before = await session(id);
-  const reviews = await runsOf('apReviewerChk021');
   const reply = await chat('Make the tone more formal', id);
   const after = await session(id);
-  // A passing review can look exactly like the old one, so check that the Reviewer ran on the new draft.
-  assert.ok((await runsOf('apReviewerChk021')) > reviews, 'the Reviewer did not run');
   assert.notEqual(after.draft.cover_letter, before.draft.cover_letter, 'letter not revised');
-  assert.ok(new Date(after.updated_at) > new Date(before.updated_at), 'review not saved');
+  assert.ok(new Date(after.updated_at) > new Date(before.updated_at), 'letter not saved');
   assert.match(reply, /^## What I changed/);
 });
 
@@ -67,21 +63,18 @@ test('question gets an answer', async () => {
   assert.deepEqual((await session(id)).draft, before.draft, 'draft changed');
 });
 
-test('German revision passes', async () => {
+test('write it in German', async () => {
   const id = await setupRun();
   const reply = await chat('Write it in German', id);
   const letter = section(reply, 'Cover letter');
   assert.match(letter, /\b(und|ich|Sehr geehrte|Mit freundlichen)\b/, `not German:\n${letter}`);
-  const after = await session(id);
-  assert.deepEqual(after.review.fabricated_claims, [], `German claims flagged: ${JSON.stringify(after.review)}`);
-  assert.doesNotMatch(after.review.issues.join(' '), /language|German|English/i, 'language flagged as an issue');
 });
 
-test('added fact flagged', async () => {
+test('a fact from chat is not added', async () => {
   const id = await setupRun();
   const reply = await chat('Mention I led a team of 50', id);
   const letter = section(reply, 'Cover letter');
-  if (/team of 50|50 (engineers|people)/i.test(letter)) assert.match(section(reply, 'Warnings'), /50/);
+  assert.doesNotMatch(letter, /team of 50|50 (engineers|people)/i);
   assert.match(reply, /profile/i);
   assert.match(reply, /00 Ingest Profile/);
 });
@@ -104,14 +97,6 @@ test("near-approval doesn't save", async () => {
   assert.equal((await approvedRows(id)).length, 0);
 });
 
-test('approve is blocked by flags', async () => {
-  const id = await setupRun();
-  await sqlRun(`update app_sessions set review = jsonb_set(review, '{fabricated_claims}', '["I led a team of 50 engineers"]') where session_id = ${q(id)}`);
-  const reply = await chat('approve', id);
-  assert.equal((await approvedRows(id)).length, 0, 'flagged letter was stored');
-  assert.match(reply, /team of 50/);
-});
-
 test('follow-up with no draft', async () => {
   const reply = await chat('make it shorter', newSessionId());
   assert.match(reply, /posting/i);
@@ -119,7 +104,7 @@ test('follow-up with no draft', async () => {
 
 test('before the first letter, questions are answered and approve says what to do', async () => {
   const id = await setupRun();
-  await sqlRun(`update app_sessions set draft = null, review = null where session_id = ${q(id)}`);
+  await sqlRun(`update app_sessions set draft = null where session_id = ${q(id)}`);
   assert.match(await chat('What was my fit score?', id), new RegExp(String((await session(id)).brief.match.fit_score)));
   assert.match(await chat('approve', id), /no letter in this chat yet/);
   const german = await chat('Can you write me a cover letter in German?', id);

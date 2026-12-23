@@ -655,18 +655,6 @@
         "assignments": {
           "assignments": [
             {
-              "id": "writer-test-instruction",
-              "name": "writer_test_instruction",
-              "type": "string",
-              "value": "={{ $env.APPLYPILOT_WRITER_TEST_INSTRUCTION || '' }}"
-            },
-            {
-              "id": "writer-test-every",
-              "name": "writer_test_every_iteration",
-              "type": "boolean",
-              "value": "={{ $env.APPLYPILOT_WRITER_TEST_EVERY_ITERATION === 'true' }}"
-            },
-            {
               "id": "public-demo",
               "name": "public_demo",
               "type": "boolean",
@@ -707,7 +695,7 @@
         -200
       ],
       "parameters": {
-        "jsCode": "// Loop state for this draft: brief, iteration, history, previous draft and revision instructions.\nreturn [{ json: $json }];"
+        "jsCode": "// What the Writer needs: the brief, and for a change the previous draft and what to change.\nreturn [{ json: $json }];"
       }
     },
     {
@@ -734,112 +722,16 @@
       }
     },
     {
-      "id": "reviewer-input",
-      "name": "Reviewer Input",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4880,
-        -200
-      ],
-      "parameters": {
-        "jsCode": "return [{ json: { draft: $json, brief: $('Writer Input').last().json.brief } }];"
-      }
-    },
-    {
-      "id": "review-draft",
-      "name": "Review Draft",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        5100,
-        -200
-      ],
-      "parameters": {
-        "source": "database",
-        "workflowId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "apReviewerChk021"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {}
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "track-review",
-      "name": "Track Review",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        5320,
-        -200
-      ],
-      "parameters": {
-        "jsCode": "// review_history keeps the invented claims found in every draft, not only the last.\nconst loop = $('Writer Input').last().json;\nreturn [{ json: {\n  brief: loop.brief,\n  iteration: loop.iteration,\n  history: [...loop.history, $json.fabricated_claims],\n  draft: $('Apply Forced Test').last().json,\n  review: $json,\n} }];"
-      }
-    },
-    {
-      "id": "revise",
-      "name": "Revise?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        5540,
-        -200
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "revise",
-              "leftValue": "={{ !$json.review.pass && $json.iteration < 2 }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "next-draft",
-      "name": "Next Draft",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        5100,
-        0
-      ],
-      "parameters": {
-        "jsCode": "return [{ json: {\n  brief: $json.brief,\n  iteration: $json.iteration + 1,\n  history: $json.history,\n  previous_draft: $json.draft,\n  revision_instructions: $json.review.revision_instructions,\n} }];"
-      }
-    },
-    {
       "id": "build-reply",
       "name": "Build Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5880,
+        4960,
         -200
       ],
       "parameters": {
-        "jsCode": "// The chat reply: only the results. The review stays in the execution log and app_sessions.\n// The agent starts a change, or the first letter when the user asks for it in their own words.\nconst agent = $('Follow-up Agent').isExecuted ? $('Follow-up Agent').first().json.output : null;\nconst changed = agent && !!$('Load Session').first().json.draft?.cover_letter;\nconst config = $('Config').first().json;\nconst { brief, draft, review, history, iteration: revisions } = $json;\nconst lines = [];\n\nif (changed) lines.push('## What I changed', '', agent.reply, '');\nif (agent) {\n  // Demo visitors can't edit the profile, so they only hear why the fact was left out.\n  agent.new_facts.forEach((f) => lines.push(config.public_demo\n    ? `**Not added:** \"${f}\" isn't in John's CV, so I can't use it. In this demo, the letter only uses facts from his CV and answers to my questions.`\n    : `**Not added:** \"${f}\" isn't in your profile, so I can't use it. Add it to data/profile/cv.md, run 00 Ingest Profile, then paste the posting again.`, ''));\n}\n// Test and demo only: a false sentence was added on purpose, so the reply has to say so.\nif (config.writer_test_instruction) {\n  lines.push('## Forced test', '', `The false sentence \"${config.writer_test_instruction}\" was added to ${config.writer_test_every_iteration ? 'every draft' : 'the first draft'} after the Writer, to show the Reviewer at work.`, '');\n  const finalClaims = new Set(review.fabricated_claims);\n  const caught = history.slice(0, -1).flatMap((claims, i) => claims.filter((c) => !finalClaims.has(c)).map((c) => `- \"${c}\" (draft ${i + 1})`));\n  if (caught.length) lines.push('**Caught and removed**', ...caught, '');\n}\n\n// The letter as an email. The language comes from the letter, because a follow-up can change it.\nconst letter = draft.cover_letter.trim();\nconst german = /^Sehr geehrte|Mit freundlichen Gr/.test(letter);\nconst lastLine = letter.split('\\n').at(-1).trim();\n// A real sign-off ends with the name on its own line.\nconst name = letter.includes('\\n') && lastLine.length <= 60 && !/[.,!?:]$/.test(lastLine) ? lastLine : '';\nconst role = brief.posting.role_title;\nconst subject = (german ? 'Bewerbung' + (role ? ` als ${role}` : '') : 'Application' + (role ? ` for ${role}` : '')) + (name ? `: ${name}` : '');\n// Two spaces before a single line break keep it in Markdown (\"Kind regards,\" and the name).\nlines.push('## Cover letter', '', `**Subject:** ${subject}`, '', letter.replace(/([^\\n])\\n(?!\\n)/g, '$1  \\n'), '');\n\nlines.push('## Interview prep', '', '### Likely questions');\ndraft.interview_prep.likely_questions.forEach((q, i) => {\n  lines.push(`${i + 1}. **${q.question}**`);\n  q.talking_points.forEach((p) => lines.push(`   - ${p}`));\n});\nlines.push('', '### Questions to ask');\ndraft.interview_prep.questions_to_ask.forEach((q, i) => lines.push(`${i + 1}. ${q}`));\nlines.push('');\n\nconst warnings = [\n  ...review.fabricated_claims.map((c) => `- Unsupported claim still in the letter: \"${c}\". Remove it before sending.`),\n  ...(review.pass ? [] : review.issues.map((i) => `- ${i}`)),\n  ...(brief.match.warning ? [`- ${brief.match.warning}`] : []),\n];\nif (warnings.length) lines.push('## Warnings', '', ...warnings, '');\n\nif (!changed) lines.push('Reply \"Tailor my CV\" to get a one-page CV for this job.');\n\nreturn [{ json: { output: lines.join('\\n').trim(), brief, draft, review, revisions, history } }];"
+        "jsCode": "// The chat reply: the letter, the interview prep and any warning about the profile.\n// The agent starts a change, or the first letter when the user asks for it in their own words.\nconst agent = $('Follow-up Agent').isExecuted ? $('Follow-up Agent').first().json.output : null;\nconst changed = agent && !!$('Load Session').first().json.draft?.cover_letter;\nconst config = $('Config').first().json;\nconst draft = $json;\nconst { brief } = $('Writer Input').first().json;\nconst lines = [];\n\nif (changed) lines.push('## What I changed', '', agent.reply, '');\nif (agent) {\n  // Demo visitors can't edit the profile, so they only hear why the fact was left out.\n  agent.new_facts.forEach((f) => lines.push(config.public_demo\n    ? `**Not added:** \"${f}\" isn't in John's CV, so I can't use it. In this demo, the letter only uses facts from his CV and answers to my questions.`\n    : `**Not added:** \"${f}\" isn't in your profile, so I can't use it. Add it to data/profile/cv.md, run 00 Ingest Profile, then paste the posting again.`, ''));\n}\n\n// The letter as an email. The language comes from the letter, because a follow-up can change it.\nconst letter = draft.cover_letter.trim();\nconst german = /^Sehr geehrte|Mit freundlichen Gr/.test(letter);\nconst lastLine = letter.split('\\n').at(-1).trim();\n// A real sign-off ends with the name on its own line.\nconst name = letter.includes('\\n') && lastLine.length <= 60 && !/[.,!?:]$/.test(lastLine) ? lastLine : '';\nconst role = brief.posting.role_title;\nconst subject = (german ? 'Bewerbung' + (role ? ` als ${role}` : '') : 'Application' + (role ? ` for ${role}` : '')) + (name ? `: ${name}` : '');\n// Two spaces before a single line break keep it in Markdown (\"Kind regards,\" and the name).\nlines.push('## Cover letter', '', `**Subject:** ${subject}`, '', letter.replace(/([^\\n])\\n(?!\\n)/g, '$1  \\n'), '');\n\nlines.push('## Interview prep', '', '### Likely questions');\ndraft.interview_prep.likely_questions.forEach((q, i) => {\n  lines.push(`${i + 1}. **${q.question}**`);\n  q.talking_points.forEach((p) => lines.push(`   - ${p}`));\n});\nlines.push('', '### Questions to ask');\ndraft.interview_prep.questions_to_ask.forEach((q, i) => lines.push(`${i + 1}. ${q}`));\nlines.push('');\n\nif (brief.match.warning) lines.push('## Warnings', '', `- ${brief.match.warning}`, '');\n\nif (!changed) lines.push('Reply \"Tailor my CV\" to get a one-page CV for this job.');\n\nreturn [{ json: { output: lines.join('\\n').trim(), brief, draft } }];"
       }
     },
     {
@@ -848,14 +740,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        6100,
+        5180,
         -200
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE app_sessions SET brief = $2::jsonb, draft = $3::jsonb, review = $4::jsonb, revisions = $5::int, review_history = $6::jsonb,\n  approved_at = NULL, updated_at = now()\nWHERE session_id = $1;",
+        "query": "UPDATE app_sessions SET brief = $2::jsonb, draft = $3::jsonb,\n  approved_at = NULL, updated_at = now()\nWHERE session_id = $1;",
         "options": {
-          "queryReplacement": "={{ [$('Chat Trigger').first().json.sessionId, JSON.stringify($json.brief), JSON.stringify($json.draft), JSON.stringify($json.review), $json.revisions, JSON.stringify($json.history)] }}"
+          "queryReplacement": "={{ [$('Chat Trigger').first().json.sessionId, JSON.stringify($json.brief), JSON.stringify($json.draft)] }}"
         }
       },
       "credentials": {
@@ -871,7 +763,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        6980,
+        6060,
         -200
       ],
       "parameters": {
@@ -898,8 +790,8 @@
         -380
       ],
       "parameters": {
-        "content": "## 6. Write and review\nStarts from the saved Brief and answers. The Writer drafts, the Reviewer checks every claim. A failed review goes back to the Writer with concrete edits, at most 2 times.",
-        "width": 1340,
+        "content": "## 6. Write\nStarts from the saved Brief and answers. **20 Writer** drafts the letter, or changes the last one.",
+        "width": 440,
         "height": 540,
         "color": 4
       }
@@ -910,7 +802,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5820,
+        4900,
         -380
       ],
       "parameters": {
@@ -918,19 +810,6 @@
         "width": 1380,
         "height": 360,
         "color": 7
-      }
-    },
-    {
-      "id": "forced-test",
-      "name": "Apply Forced Test",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4880,
-        -20
-      ],
-      "parameters": {
-        "jsCode": "// Test and demo only. The Writer refuses to invent claims even when told to,\n// so a known false sentence is added to the draft here to show the Reviewer catching it.\nconst config = $('Config').first().json;\nconst loop = $('Writer Input').last().json;\nconst draft = $json;\nconst forced = config.writer_test_instruction && (loop.iteration === 0 || config.writer_test_every_iteration);\nif (!forced) return [{ json: draft }];\nconst paragraphs = draft.cover_letter.split('\\n\\n');\nparagraphs.splice(2, 0, config.writer_test_instruction);\nreturn [{ json: { ...draft, cover_letter: paragraphs.join('\\n\\n') } }];"
       }
     },
     {
@@ -950,7 +829,7 @@
       },
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT session_id, posting_url, brief, draft, review, approved_at, (SELECT content FROM cv_master WHERE id = 1) AS cv_master FROM app_sessions WHERE session_id = $1;",
+        "query": "SELECT session_id, posting_url, brief, draft, approved_at, (SELECT content FROM cv_master WHERE id = 1) AS cv_master FROM app_sessions WHERE session_id = $1;",
         "options": {
           "queryReplacement": "={{ [$('Chat Trigger').first().json.sessionId] }}"
         }
@@ -1023,7 +902,7 @@
         1720
       ],
       "parameters": {
-        "jsCode": "// What the follow-up agent may talk about: the stored result, never the raw posting page.\nconst { brief, draft, review } = $json;\nconst context = {\n  role: brief.posting.role_title,\n  company: brief.posting.company,\n  fit_score: brief.match.fit_score,\n  matched: brief.match.matched.map((m) => ({ requirement: m.requirement, quotes: m.quotes })),\n  confirmed_answers: brief.answers?.confirmed ?? [],\n  gaps: brief.answers?.gaps ?? brief.match.gaps,\n  user_prefs: brief.user_prefs,\n  cover_letter: draft?.cover_letter ?? null,\n  interview_prep: draft?.interview_prep ?? null,\n  review: review ? { pass: review.pass, scores: review.scores, fabricated_claims: review.fabricated_claims, issues: review.issues } : null,\n};\nreturn [{ json: { context: JSON.stringify(context, null, 2) } }];"
+        "jsCode": "// What the follow-up agent may talk about: the stored result, never the raw posting page.\nconst { brief, draft } = $json;\nconst context = {\n  role: brief.posting.role_title,\n  company: brief.posting.company,\n  fit_score: brief.match.fit_score,\n  matched: brief.match.matched.map((m) => ({ requirement: m.requirement, quotes: m.quotes })),\n  confirmed_answers: brief.answers?.confirmed ?? [],\n  gaps: brief.answers?.gaps ?? brief.match.gaps,\n  user_prefs: brief.user_prefs,\n  cover_letter: draft?.cover_letter ?? null,\n  interview_prep: draft?.interview_prep ?? null,\n};\nreturn [{ json: { context: JSON.stringify(context, null, 2) } }];"
       }
     },
     {
@@ -1176,7 +1055,7 @@
         1680
       ],
       "parameters": {
-        "jsCode": "// A follow-up revision reuses the stored Brief: no worker runs again.\nconst row = $('Load Session').first().json;\nconst out = $json.output;\nconst user_prefs = { ...(row.brief.user_prefs ?? {}) };\nfor (const key of ['language', 'length', 'tone']) if (out.user_prefs?.[key]) user_prefs[key] = out.user_prefs[key];\nreturn [{ json: {\n  brief: { ...row.brief, user_prefs },\n  iteration: 0,\n  history: [],\n  previous_draft: row.draft,\n  revision_instructions: out.instructions + ' Do not add any new facts about the candidate.',\n} }];"
+        "jsCode": "// A follow-up revision reuses the stored Brief: no worker runs again.\nconst row = $('Load Session').first().json;\nconst out = $json.output;\nconst user_prefs = { ...(row.brief.user_prefs ?? {}) };\nfor (const key of ['language', 'length', 'tone']) if (out.user_prefs?.[key]) user_prefs[key] = out.user_prefs[key];\nreturn [{ json: {\n  brief: { ...row.brief, user_prefs },\n  previous_draft: row.draft,\n  revision_instructions: out.instructions + ' Do not add any new facts about the candidate.',\n} }];"
       }
     },
     {
@@ -1196,7 +1075,7 @@
       },
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT session_id, brief, draft, review, approved_at FROM app_sessions WHERE session_id = $1;",
+        "query": "SELECT session_id, brief, draft, approved_at FROM app_sessions WHERE session_id = $1;",
         "options": {
           "queryReplacement": "={{ [$('Chat Trigger').first().json.sessionId] }}"
         }
@@ -1212,7 +1091,7 @@
         2260
       ],
       "parameters": {
-        "jsCode": "// Open fabrication flags block the save; a letter is saved once until it changes.\nconst row = $json;\nconst claims = row.review?.fabricated_claims ?? [];\nconst action = !row.draft?.cover_letter ? 'no_draft' : row.approved_at ? 'already' : claims.length ? 'blocked' : 'save';\nreturn [{ json: { action, claims, session_id: $('Chat Trigger').first().json.sessionId, letter: row.draft?.cover_letter ?? '', company: row.brief?.posting?.company ?? '', role: row.brief?.posting?.role_title ?? '' } }];"
+        "jsCode": "// A letter is saved once until it changes.\nconst row = $json;\nconst action = !row.draft?.cover_letter ? 'no_draft' : row.approved_at ? 'already' : 'save';\nreturn [{ json: { action, session_id: $('Chat Trigger').first().json.sessionId, letter: row.draft?.cover_letter ?? '', company: row.brief?.posting?.company ?? '', role: row.brief?.posting?.role_title ?? '' } }];"
       }
     },
     {
@@ -1226,8 +1105,8 @@
       ],
       "parameters": {
         "mode": "expression",
-        "numberOutputs": 4,
-        "output": "={{ ['no_draft', 'already', 'blocked', 'save'].indexOf($json.action) }}"
+        "numberOutputs": 3,
+        "output": "={{ ['no_draft', 'already', 'save'].indexOf($json.action) }}"
       }
     },
     {
@@ -1247,29 +1126,6 @@
               "name": "output",
               "type": "string",
               "value": "This letter is already saved to your past letters. Change it first if you want to save a new version."
-            }
-          ]
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "approve-blocked",
-      "name": "Approve Blocked",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1840,
-        2380
-      ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "output",
-              "name": "output",
-              "type": "string",
-              "value": "={{ 'I can\\'t save this letter yet. It still contains claims your CV doesn\\'t support:\\n' + $json.claims.map(c => '- \"' + c + '\"').join('\\n') + '\\n\\nAsk me to remove them, then approve again.' }}"
             }
           ]
         },
@@ -1354,7 +1210,7 @@
         2160
       ],
       "parameters": {
-        "content": "## Approval\n\"approve\" (the whole message) saves the letter as a past letter: a style example, never evidence. Open invented-claim flags block the save, and one letter is saved once.",
+        "content": "## Approval\n\"approve\" (the whole message) saves the letter as a past letter: a style example, never evidence. One letter is saved once.",
         "width": 1500,
         "height": 760,
         "color": 7
@@ -1366,7 +1222,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        6320,
+        5400,
         -200
       ],
       "parameters": {
@@ -1400,11 +1256,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6540,
+        5620,
         -300
       ],
       "parameters": {
-        "jsCode": "// What 30 Logger needs for one Sheet row.\nconst { brief, review, revisions } = $('Build Reply').first().json;\nreturn [{ json: {\n  company: brief.posting.company,\n  role: brief.posting.role_title,\n  url: $('Load Session').first().json.posting_url ?? '',\n  fit_score: brief.match.fit_score,\n  review_passed: review.pass,\n  revisions,\n  session: $('Chat Trigger').first().json.sessionId,\n} }];"
+        "jsCode": "// What 30 Logger needs for one Sheet row.\nconst { brief } = $('Build Reply').first().json;\nreturn [{ json: {\n  company: brief.posting.company,\n  role: brief.posting.role_title,\n  url: $('Load Session').first().json.posting_url ?? '',\n  fit_score: brief.match.fit_score,\n  session: $('Chat Trigger').first().json.sessionId,\n} }];"
       }
     },
     {
@@ -1413,7 +1269,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6760,
+        5840,
         -300
       ],
       "onError": "continueRegularOutput",
@@ -1772,7 +1628,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- A new posting starts fresh: no answers and no letter from the one before.\nINSERT INTO app_sessions (session_id, posting_url, brief, updated_at)\nVALUES ($1, NULLIF($2, ''), $3::jsonb, now())\nON CONFLICT (session_id) DO UPDATE SET\n  posting_url = EXCLUDED.posting_url, brief = EXCLUDED.brief, draft = NULL, review = NULL,\n  revisions = 0, review_history = '[]', approved_at = NULL, cv = NULL, updated_at = now()\nRETURNING brief, (SELECT content FROM cv_master WHERE id = 1) AS cv_master;",
+        "query": "-- A new posting starts fresh: no answers and no letter from the one before.\nINSERT INTO app_sessions (session_id, posting_url, brief, updated_at)\nVALUES ($1, NULLIF($2, ''), $3::jsonb, now())\nON CONFLICT (session_id) DO UPDATE SET\n  posting_url = EXCLUDED.posting_url, brief = EXCLUDED.brief, draft = NULL,\n  approved_at = NULL, cv = NULL, updated_at = now()\nRETURNING brief, (SELECT content FROM cv_master WHERE id = 1) AS cv_master;",
         "options": {
           "queryReplacement": "={{ [$('Chat Trigger').first().json.sessionId, $('Classify Input').first().json.url || '', JSON.stringify($json.brief)] }}"
         }
@@ -1963,7 +1819,7 @@
         1180
       ],
       "parameters": {
-        "jsCode": "// The first draft of a letter, from the saved brief and answers.\nreturn [{ json: { brief: $json.brief, iteration: 0, history: [], previous_draft: null, revision_instructions: '' } }];"
+        "jsCode": "// The first draft of a letter, from the saved brief and answers.\nreturn [{ json: { brief: $json.brief, previous_draft: null, revision_instructions: '' } }];"
       }
     },
     {
@@ -2420,69 +2276,7 @@
       "main": [
         [
           {
-            "node": "Apply Forced Test",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Reviewer Input": {
-      "main": [
-        [
-          {
-            "node": "Review Draft",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Review Draft": {
-      "main": [
-        [
-          {
-            "node": "Track Review",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Track Review": {
-      "main": [
-        [
-          {
-            "node": "Revise?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Revise?": {
-      "main": [
-        [
-          {
-            "node": "Next Draft",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
             "node": "Build Reply",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Next Draft": {
-      "main": [
-        [
-          {
-            "node": "Writer Input",
             "type": "main",
             "index": 0
           }
@@ -2494,17 +2288,6 @@
         [
           {
             "node": "Save Letter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Apply Forced Test": {
-      "main": [
-        [
-          {
-            "node": "Reviewer Input",
             "type": "main",
             "index": 0
           }
@@ -2645,13 +2428,6 @@
         [
           {
             "node": "Already Saved",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Approve Blocked",
             "type": "main",
             "index": 0
           }

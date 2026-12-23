@@ -69,7 +69,7 @@ Weighted for a landing page: polish first, then delight.
 
 | Question | Answer |
 |---|---|
-| Uncertainty | The reply shows gaps and warnings. The page never promises that every letter is perfect. |
+| Uncertainty | The reply shows gaps. The page never promises that every letter is perfect. |
 | Source of claims | Each requirement shows the CV line behind it. |
 | Stopping a run | **Open:** the chat has no stop button, and a letter takes 1 to 2 minutes. |
 | Human check | The visitor reads and sends the documents. The app sends nothing to an employer. |
