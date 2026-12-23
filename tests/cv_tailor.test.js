@@ -10,7 +10,13 @@ const john = fixture('john_master');
 const { posting, match } = fixture('en_engineer_match');
 
 const QUESTIONS = ['Kubernetes', 'Kafka', 'Terraform'].map((skill, i) => ({ n: i + 1, skill, requirement: match.gaps[i], priority: i ? 'preferred' : 'required' }));
-const tailor = (message, over = {}) => runWorkflow('apCvTailor000000', { posting, match, cv: john, questions: QUESTIONS, message, session_id: 'test-tailor', ...over });
+// As in the chat: 44 CV Answers reads the message first, then 42 makes the CV.
+const tailor = async (message, over = {}) => {
+  const input = { posting, match, cv: john, questions: QUESTIONS, session_id: 'test-tailor', ...over };
+  const { status, answers, note } = await runWorkflow('apCvAnswers0000', { ...input, message });
+  assert.equal(status, 'ok');
+  return runWorkflow('apCvTailor000000', { ...input, answers, note });
+};
 const result = (r, item) => r.checklist.find((x) => x.item === item)?.result;
 // The text of the stored PDF, read back with the tool in the service's container.
 async function pdfText(r) {
@@ -77,14 +83,7 @@ describe('with the real models', { concurrency: 3 }, () => {
     assert.deepEqual(await sql('select content from cv_master'), before);
   });
 
-  test('an unclear answer is asked again, and no file is made', async () => {
-    const r = await tailor('1 maybe', { session_id: 'test-unclear' });
-    assert.equal(r.status, 'unclear');
-    assert.match(r.reply, /1\. Kubernetes/);
-    assert.deepEqual(await sql("select id from cv_files where session_id = 'test-unclear'"), []);
-  });
-
-  test('without questions, the CV is made straight away (C2)', async () => {
+  test('without questions or answers, the CV is made from the CV alone', async () => {
     const { posting: p, match: m } = fixture('full_match');
     const r = await tailor('', { posting: p, match: m, questions: [] });
     await pdfText(r);

@@ -14,8 +14,10 @@ const run = (name, json, nodes = {}, extra = {}) => new Function('$json', '$', .
 
 const QUESTIONS = ['Kubernetes', 'Kafka', 'Terraform'].map((skill, i) => ({ n: i + 1, skill, requirement: match.gaps[i], priority: i ? 'preferred' : 'required' }));
 const input = (over = {}) => ({ posting, match, cv: structuredClone(fixture('john_master')), questions: QUESTIONS, message: 'none', session_id: 's', ...over });
-// said: what the model read from the message, as [n, answer, description].
-const answers = (data, said = []) => run('Check Answers', { output: { answers: said.map(([n, answer, description = '']) => ({ n, answer, description })) } }, { 'When Executed by Another Workflow': data });
+// The answers come from 44 CV Answers (see cv_answers.test.js). said: what the model read from the message, as [n, answer, description, skills].
+const reader = load('44_cv_answers.json').nodes.find((n) => n.name === 'Check Answers').parameters.jsCode;
+const readOutput = (data, output) => new Function('$json', '$', reader)({ output }, () => ({ first: () => ({ json: data }) }))[0].json;
+const answers = (data, said = []) => readOutput(data, { answers: said.map(([n, answer, description = '', skills = []]) => ({ n, answer, description, skills })) });
 
 const KAFKA = 'used it at Cargoline to send tracking events';
 const kafkaInput = () => input({ message: `1 no, 2 yes: ${KAFKA}, 3 yes` });
@@ -61,39 +63,6 @@ test('unchanged content passes, and the checklist has every item once', () => {
   assert.deepEqual(r.checklist.map((x) => x.item), Array.from({ length: 28 }, (_, i) => i + 1));
   assert.ok(r.checklist.every((x) => ['pass', 'not_applicable'].includes(x.result)), JSON.stringify(r.checklist.filter((x) => !['pass', 'not_applicable'].includes(x.result))));
   assert.equal(r.render.name, 'John Doe');
-});
-
-test('answers: no answer means no, and "none" answers everything (C8)', () => {
-  assert.deepEqual(answers(input({ message: '2 yes' }), [[2, 'yes']]).answers.map((a) => a.has), [false, true, false]);
-  const none = answers(input({ message: 'None.' }));
-  assert.equal(none.status, 'ok');
-  assert.deepEqual(none.answers.map((a) => a.has), [false, false, false]);
-});
-
-test('an unclear answer is asked again', () => {
-  const r = answers(input({ message: '1 maybe' }), [[1, 'unclear']]);
-  assert.equal(r.status, 'unclear');
-  assert.match(r.reply, /1\. Kubernetes/);
-  assert.doesNotMatch(r.reply, /Kafka/);
-});
-
-test('a description must be in the message, and is cut at 300 characters (C27)', () => {
-  const long = `at Cargoline ${'x'.repeat(337)}`;
-  assert.equal(answers(input({ message: '2 yes: at Cargoline' }), [[2, 'yes', 'led Kafka for 50 people']]).answers[1].description, '');
-  const cut = answers(input({ message: `2 yes: ${long}` }), [[2, 'yes', long]]);
-  assert.equal(cut.answers[1].description, long.slice(0, 300));
-  assert.match(cut.note, /300/);
-});
-
-test('an answer belongs to the job or project it names, never to a guess (C10, C11)', () => {
-  const place = (d, data = {}) => answers(input({ message: `2 yes: ${d}`, ...data }), [[2, 'yes', d]]).answers[1].place;
-  assert.equal(place('used it at cargoline'), 'exp1');
-  assert.equal(place('for the Shipment ETA service'), 'prj1');
-  assert.equal(place('used it for event streaming'), '');
-  const twice = structuredClone(fixture('john_master'));
-  twice.experience[1].employer = 'Cargoline B.V. (fictional)';
-  assert.equal(place('used it at Cargoline', { cv: twice }), '');
-  assert.equal(place('as Junior Software Engineer at Cargoline', { cv: twice }), 'exp2');
 });
 
 test('bullets are sorted by relevance (C3)', () => {
@@ -264,19 +233,6 @@ test('names with # and + work in answers, lines and skills', () => {
   assert.ok(!skillsOf(r).includes('C++'));
 });
 
-test('a clear "no" wins, whatever the model read (C8)', () => {
-  const wrong = [[1, 'yes'], [2, 'yes'], [3, 'yes']];
-  const has = (message) => answers(input({ message }), wrong).answers.map((a) => a.has);
-  assert.deepEqual(has('1 no, 2 yes, 3 yes'), [false, true, true]);
-  assert.deepEqual(has('1. Yes\n2. No\n(3) no.'), [true, false, false]);
-  assert.deepEqual(has('1 yes: moved 3 apps, 2 no longer in use, 2 yes, 3 yes'), [true, true, true]);
-});
-
-test('"none of them" answers everything', () => {
-  const r = answers(input({ message: 'None of them.' }));
-  assert.deepEqual([r.status, r.answers.map((a) => a.has)], ['ok', [false, false, false]]);
-});
-
 test('a verdict with an unknown item number is not a pass (C25)', () => {
   const r = check(input(), (c) => { c.experience[0].bullets[0].text = 'Led 12 REST APIs.'; }, { failed: { 'exp1.b1': [24] } });
   assert.equal(job(r, 0)[0].text, original(0, 0));
@@ -384,6 +340,13 @@ test('the reply names at most 5 left-out skills, the highest scores first (C46)'
   assert.doesNotMatch(reply(few), /doesn't ask for/);
 });
 
+test('the saved answers are used as they are, and none are fine too', () => {
+  const saved = answers(kafkaInput(), kafkaSaid);
+  const pass = (data) => run('Check Answers', {}, { 'When Executed by Another Workflow': data });
+  assert.deepEqual(pass({ answers: saved.answers, note: 'x' }), { answers: saved.answers, note: 'x' });
+  assert.deepEqual(pass({}), { answers: [], note: '' });
+});
+
 // Questions as 41 writes them: whole sentences, with a kind, and the names a yes may add.
 const q = (n, kind, names, match, question, requirement) => ({ n, kind, names, match, question, skill: names.join(', ') || requirement, requirement, requirements: [requirement], priority: 'required' });
 const BROKER = q(1, 'skill', ['Kafka', 'RabbitMQ'], 'one', 'Have you worked with Kafka, RabbitMQ or a similar message broker? Which one?', 'Kafka, RabbitMQ or a similar message broker');
@@ -391,7 +354,7 @@ const CURIOUS = q(1, 'quality', [], 'all', 'Are you curious and do you learn qui
 // said: [n, answer, description, skills]. edit changes the model's CV.
 function answered(questions, message, said, edit = () => {}, over = {}) {
   const data = input({ questions, message, match: { ...match, matched: [], gaps: questions.flatMap((x) => x.requirements) }, ...over });
-  const read = run('Check Answers', { output: { answers: said.map(([n, answer, description = '', skills = []]) => ({ n, answer, description, skills })) } }, { 'When Executed by Another Workflow': data });
+  const read = answers(data, said);
   const nodes = { 'When Executed by Another Workflow': data, 'Check Answers': read };
   const c = content(data, edit);
   const first = run('Check Content', { content: c, verdicts: null }, nodes);
@@ -492,7 +455,7 @@ test('"two or more of" needs two names, and a wish to learn a tool is not the to
 
 test('an employer is never read as a similar tool', () => {
   const data = input({ questions: [BROKER], message: '1 yes: at Cargoline' });
-  const r = run('Check Answers', { output: { answers: [{ n: 1, answer: 'yes', description: 'at Cargoline', skills: [], other: ['Cargoline'] }] } }, { 'When Executed by Another Workflow': data });
+  const r = readOutput(data, { answers: [{ n: 1, answer: 'yes', description: 'at Cargoline', skills: [], other: ['Cargoline'] }] });
   assert.deepEqual(r.answers[0].names, []);
 });
 
