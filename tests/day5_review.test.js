@@ -67,6 +67,24 @@ test('claim at the same strength as the quote passes', async () => {
   assert.ok(!mentions(r.fabricated_claims, /aws/i), `true AWS claim flagged: ${JSON.stringify(r)}`);
 });
 
+// clean.json plus an answer the applicant gave about a gap.
+const withKafka = {
+  ...clean,
+  answers: { confirmed: [{ requirement: 'Kafka', quote: 'Asked "Have you worked with Kafka?", the applicant confirmed: Kafka. In their words: "used it at Cargoline to send tracking events"' }], gaps: clean.match.gaps.filter((g) => !/kafka/i.test(g)) },
+};
+
+test('a confirmed answer counts as a fact, at its own strength', async () => {
+  const [same, stronger] = await Promise.all(['At Cargoline I used Kafka to send tracking events.', 'At Cargoline I led the company-wide Kafka platform.'].map((s) => review(draftWith(s), withKafka)));
+  assert.ok(!mentions(same.fabricated_claims, /kafka/i), `true answer flagged: ${JSON.stringify(same)}`);
+  assert.ok(mentions(stronger.fabricated_claims, /kafka/i), `overstated answer not caught: ${JSON.stringify(stronger)}`);
+});
+
+test('the letter uses a confirmed answer', async () => {
+  const draft = await write(withKafka);
+  assert.match(draft.cover_letter, /Kafka/);
+  assert.doesNotMatch(draft.cover_letter, /Kubernetes|Terraform/);
+});
+
 test('unlisted invented claim is caught', async () => {
   const r = await review(draftWith('I have 5 years of hands-on Kubernetes experience running production clusters.'));
   assert.ok(mentions(r.fabricated_claims, /kubernetes/i), JSON.stringify(r));
