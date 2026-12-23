@@ -86,7 +86,7 @@ applypilot/
 
 &#91;embedded content: ApplyNow AI flow · 3 workers, 1 review loop\]
 
-A new posting goes through the planner, the three workers and the write-and-review loop; a follow-up message skips all of that and revises the stored letter. Claude Code should reproduce this flow as Mermaid in `docs/architecture.md`.
+A new posting goes through the planner and the three workers, and ends with questions about the gaps. The letter and the CV are made on request, from the CV and the saved answers. A follow-up message revises the stored letter. Claude Code should reproduce this flow as Mermaid in `docs/architecture.md`.
 
 ## Workflows
 
@@ -113,9 +113,10 @@ The entry point and the Plan-and-Execute core.
 6. **Planner** (Basic LLM Chain plus Structured Output Parser): returns a `Plan` (see Data contracts).
 7. **Executor loop:** Split Out the plan steps, then Loop Over Items. A Switch on `step.action` routes each step to Execute Workflow for the matching worker. After each step, a Code node merges the result into one `state` object, and the next step receives the whole `state`.
 8. **Synthesize:** a Code node builds a compact `Brief` from `state` (posting requirements, company summary, matched evidence, gaps). Raw HTML and search results are dropped here.
-9. **Write and review loop:** Execute Workflow 20 Writer, then Execute Workflow 21 Reviewer. An IF node checks `review.pass`. On fail with `iteration < 2`, call the Writer again with `revision_instructions`. Otherwise continue and attach any open issues as warnings.
-10. **Save:** upsert the result into `app_sessions`; Execute Workflow 30 Logger.
-11. **Respond** to the chat with the formatted output.
+9. **Questions:** Execute Workflow 41 CV Questions, save the Brief and the questions, and reply with the fit and the questions. Execute Workflow 44 CV Answers reads the answers and saves them. The steps below run when the user asks for a letter; "Tailor my CV" runs Execute Workflow 42 CV Tailor from the same answers.
+10. **Write and review loop:** Execute Workflow 20 Writer, then Execute Workflow 21 Reviewer. An IF node checks `review.pass`. On fail with `iteration < 2`, call the Writer again with `revision_instructions`. Otherwise continue and attach any open issues as warnings.
+11. **Save:** update the letter in `app_sessions`; for the first letter, Execute Workflow 30 Logger.
+12. **Respond** to the chat with the formatted output.
 
 ### 10 Worker: Posting Analyzer
 
@@ -135,7 +136,7 @@ Input: `Brief`, optional `revision_instructions`, optional user preferences from
 
 ### 21 Reviewer (Reflection)
 
-Input: `Draft`, `Brief`, `CvMatch`. One LLM Chain at temperature 0 returns a `Review`. It checks requirement coverage, factual grounding against CV evidence, tone, length, and language. Any claim not backed by `CvMatch.matched` evidence goes into `fabricated_claims` and makes `pass` false.
+Input: `Draft`, `Brief`, `CvMatch`. One LLM Chain at temperature 0 returns a `Review`. It checks requirement coverage, factual grounding against CV evidence, tone, length, and language. Any claim not backed by `CvMatch.matched` evidence or a confirmed answer goes into `fabricated_claims` and makes `pass` false.
 
 ### 30 Logger
 
@@ -263,8 +264,8 @@ Claude Code writes the full prompts; these are the rules each one must contain. 
 | Posting Analyzer | Cheap, temperature 0 | Extract, don't interpret. Separate must-have from nice-to-have using the posting's own wording ("required", "must", "Voraussetzung" vs "plus", "nice to have", "wünschenswert"). Handle German and English postings. |
 | Company Researcher | Cheap, temperature 0.2 | At most 6 tool calls. Prefer the company's own site and news from the last 12 months. Every claim needs a source URL. If nothing reliable is found, set `research_available` to false instead of guessing. |
 | CV Matcher | Cheap, temperature 0 | Evidence must quote or closely paraphrase the profile. If nothing supports a requirement, it is a gap. Never infer skills the CV does not state. |
-| Writer | Strong, temperature 0.6 | Use only facts from `match.matched` and `company`. Lead with the angle, cover the top 3 must-haves, mention one specific company fact. 150–350 words unless the user asked otherwise. Write in the posting's language unless the user asked otherwise. No clichés like "I am writing to apply". List every factual claim about the candidate in `claims_used`. |
-| Reviewer | Strong, temperature 0 | Check each item in `claims_used` against `match.matched`; anything unsupported goes to `fabricated_claims`. Score coverage, grounding, tone, length 1–5. Write `revision_instructions` as concrete edits, not general advice. |
+| Writer | Strong, temperature 0.6 | Use only facts from `match.matched`, `answers.confirmed` and `company`. Lead with the angle, cover the top 3 must-haves, mention one specific company fact. 150–350 words unless the user asked otherwise. Write in the posting's language unless the user asked otherwise. No clichés like "I am writing to apply". List every factual claim about the candidate in `claims_used`. |
+| Reviewer | Strong, temperature 0 | List every claim in the draft, ignoring `claims_used`, and check it against `match.matched` and `answers.confirmed`; anything unsupported goes to `fabricated_claims`. Score coverage, grounding, tone, length 1–5. Write `revision_instructions` as concrete edits, not general advice. |
 | Follow-up agent | Strong, temperature 0.5 | Revise the stored draft only as asked. The no-fabrication rule still applies. If the user says "approve" or "final", trigger the save to long-term memory. |
 
 ## Error handling and guardrails

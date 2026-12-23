@@ -217,7 +217,7 @@
       "typeVersion": 2,
       "position": [
         1140,
-        560
+        1520
       ],
       "parameters": {
         "operation": "classify",
@@ -244,7 +244,7 @@
       "typeVersion": 3.4,
       "position": [
         1400,
-        780
+        1740
       ],
       "parameters": {
         "assignments": {
@@ -267,7 +267,7 @@
       "typeVersion": 1,
       "position": [
         1140,
-        780
+        1740
       ],
       "parameters": {
         "authentication": "googleApi",
@@ -633,12 +633,12 @@
       "typeVersion": 1,
       "position": [
         1080,
-        440
+        840
       ],
       "parameters": {
         "content": "## After the posting\nSafety check, then the saved result is loaded. **Next Step** decides: save the answers, make the CV, write the letter, or let the agent handle a follow-up. The CV and the letter wait for the answers. Other facts from chat are never added.",
         "width": 2440,
-        "height": 760,
+        "height": 1240,
         "color": 2
       }
     },
@@ -940,7 +940,7 @@
       "typeVersion": 2.6,
       "position": [
         1400,
-        560
+        1520
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -963,7 +963,7 @@
       "typeVersion": 2.2,
       "position": [
         1620,
-        560
+        1520
       ],
       "parameters": {
         "conditions": {
@@ -997,7 +997,7 @@
       "typeVersion": 3.4,
       "position": [
         1840,
-        780
+        1740
       ],
       "parameters": {
         "assignments": {
@@ -1020,7 +1020,7 @@
       "typeVersion": 2,
       "position": [
         2280,
-        760
+        1720
       ],
       "parameters": {
         "jsCode": "// What the follow-up agent may talk about: the stored result, never the raw posting page.\nconst { brief, draft, review } = $json;\nconst context = {\n  role: brief.posting.role_title,\n  company: brief.posting.company,\n  fit_score: brief.match.fit_score,\n  matched: brief.match.matched.map((m) => ({ requirement: m.requirement, quotes: m.quotes })),\n  confirmed_answers: brief.answers?.confirmed ?? [],\n  gaps: brief.answers?.gaps ?? brief.match.gaps,\n  user_prefs: brief.user_prefs,\n  cover_letter: draft?.cover_letter ?? null,\n  interview_prep: draft?.interview_prep ?? null,\n  review: review ? { pass: review.pass, scores: review.scores, fabricated_claims: review.fabricated_claims, issues: review.issues } : null,\n};\nreturn [{ json: { context: JSON.stringify(context, null, 2) } }];"
@@ -1033,7 +1033,7 @@
       "typeVersion": 3.1,
       "position": [
         2500,
-        760
+        1720
       ],
       "parameters": {
         "promptType": "define",
@@ -1052,7 +1052,7 @@
       "typeVersion": 1,
       "position": [
         2420,
-        980
+        1940
       ],
       "credentials": {
         "googleApi": {
@@ -1080,7 +1080,7 @@
       "typeVersion": 1.4,
       "position": [
         2560,
-        980
+        1940
       ],
       "credentials": {
         "postgres": {
@@ -1101,7 +1101,7 @@
       "typeVersion": 1.3,
       "position": [
         2700,
-        980
+        1940
       ],
       "parameters": {
         "schemaType": "manual",
@@ -1116,7 +1116,7 @@
       "typeVersion": 2.2,
       "position": [
         2840,
-        760
+        1720
       ],
       "parameters": {
         "conditions": {
@@ -1150,7 +1150,7 @@
       "typeVersion": 3.4,
       "position": [
         3060,
-        900
+        1860
       ],
       "parameters": {
         "assignments": {
@@ -1173,7 +1173,7 @@
       "typeVersion": 2,
       "position": [
         3280,
-        720
+        1680
       ],
       "parameters": {
         "jsCode": "// A follow-up revision reuses the stored Brief: no worker runs again.\nconst row = $('Load Session').first().json;\nconst out = $json.output;\nconst user_prefs = { ...(row.brief.user_prefs ?? {}) };\nfor (const key of ['language', 'length', 'tone']) if (out.user_prefs?.[key]) user_prefs[key] = out.user_prefs[key];\nreturn [{ json: {\n  brief: { ...row.brief, user_prefs },\n  iteration: 0,\n  history: [],\n  previous_draft: row.draft,\n  revision_instructions: out.instructions + ' Do not add any new facts about the candidate.',\n} }];"
@@ -1186,7 +1186,7 @@
       "typeVersion": 2.6,
       "position": [
         1140,
-        1340
+        2260
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -1209,7 +1209,7 @@
       "typeVersion": 2,
       "position": [
         1360,
-        1340
+        2260
       ],
       "parameters": {
         "jsCode": "// Open fabrication flags block the save; a letter is saved once until it changes.\nconst row = $json;\nconst claims = row.review?.fabricated_claims ?? [];\nconst action = !row.draft?.cover_letter ? 'no_draft' : row.approved_at ? 'already' : claims.length ? 'blocked' : 'save';\nreturn [{ json: { action, claims, session_id: $('Chat Trigger').first().json.sessionId, letter: row.draft?.cover_letter ?? '', company: row.brief?.posting?.company ?? '', role: row.brief?.posting?.role_title ?? '' } }];"
@@ -1222,7 +1222,7 @@
       "typeVersion": 3.2,
       "position": [
         1580,
-        1340
+        2260
       ],
       "parameters": {
         "mode": "expression",
@@ -1237,7 +1237,7 @@
       "typeVersion": 3.4,
       "position": [
         1840,
-        1200
+        2230
       ],
       "parameters": {
         "assignments": {
@@ -1260,7 +1260,7 @@
       "typeVersion": 3.4,
       "position": [
         1840,
-        1340
+        2380
       ],
       "parameters": {
         "assignments": {
@@ -1283,7 +1283,7 @@
       "typeVersion": 2.6,
       "position": [
         1840,
-        1500
+        2540
       ],
       "parameters": {
         "operation": "executeQuery",
@@ -1305,7 +1305,7 @@
       "typeVersion": 2.6,
       "position": [
         2140,
-        1500
+        2540
       ],
       "credentials": {
         "postgres": {
@@ -1328,7 +1328,7 @@
       "typeVersion": 3.4,
       "position": [
         2360,
-        1500
+        2540
       ],
       "parameters": {
         "assignments": {
@@ -1351,7 +1351,7 @@
       "typeVersion": 1,
       "position": [
         1080,
-        1240
+        2160
       ],
       "parameters": {
         "content": "## Approval\n\"approve\" (the whole message) saves the letter as a past letter: a style example, never evidence. Open invented-claim flags block the save, and one letter is saved once.",
@@ -1649,7 +1649,7 @@
       "typeVersion": 2,
       "position": [
         2280,
-        380
+        1340
       ],
       "parameters": {
         "jsCode": "// 42 starts from the saved answers. The chat keeps them, so the CV can be made again.\nconst { brief, cv_master } = $json;\nconst { cv } = $('Resolve Type').first().json;\nreturn [{ json: { posting: brief.posting, match: brief.match, cv: cv_master, questions: cv.questions ?? [], not_asked: cv.not_asked ?? [], not_askable: cv.not_askable ?? [], still_open: cv.still_open ?? [], checked: cv.checked ?? [], answers: cv.answers ?? [], note: cv.note ?? '', session_id: $('Chat Trigger').first().json.sessionId } }];"
@@ -1662,7 +1662,7 @@
       "typeVersion": 1.2,
       "position": [
         2500,
-        380
+        1340
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -1745,7 +1745,7 @@
       "typeVersion": 3.4,
       "position": [
         2280,
-        60
+        1020
       ],
       "parameters": {
         "assignments": {
@@ -1790,7 +1790,7 @@
       "typeVersion": 2,
       "position": [
         1840,
-        340
+        1300
       ],
       "parameters": {
         "jsCode": "// What this message starts. The CV and the letter wait until the questions are answered or skipped.\nconst { type, cv } = $('Resolve Type').first().json;\nconst makes = ['tailor_cv', 'write_letter'].includes(type);\nlet step = 'follow_up';\n// Without the CV as data there is nothing to ask or to tailor. The letter only needs the matched quotes.\nif (!$json.cv_master && type !== 'follow_up') step = type === 'write_letter' ? 'letter' : 'not_loaded';\nelse if (makes && !cv) step = 'ask';\nelse if (makes && cv.status === 'asking') step = 'still_open';\nelse if (makes) step = type === 'tailor_cv' ? 'tailor' : 'letter';\nelse if (type === 'cv_answers') step = 'answers';\nreturn [{ json: { ...$json, step } }];"
@@ -1803,7 +1803,7 @@
       "typeVersion": 3.2,
       "position": [
         2060,
-        340
+        1300
       ],
       "parameters": {
         "mode": "expression",
@@ -1818,7 +1818,7 @@
       "typeVersion": 3.4,
       "position": [
         3280,
-        900
+        1860
       ],
       "parameters": {
         "assignments": {
@@ -1841,7 +1841,7 @@
       "typeVersion": 2,
       "position": [
         2280,
-        560
+        1520
       ],
       "parameters": {
         "jsCode": "// 44 reads the answers to the questions that are open in this chat. The cut is the same as for a pasted posting.\nconst { brief, cv_master } = $json;\nconst { cv, chatInput } = $('Resolve Type').first().json;\nreturn [{ json: { match: brief.match, cv: cv_master, questions: cv.questions, not_asked: cv.not_asked ?? [], not_askable: cv.not_askable ?? [], still_open: cv.still_open ?? [], checked: cv.checked ?? [], message: chatInput.slice(0, 12000) } }];"
@@ -1854,7 +1854,7 @@
       "typeVersion": 1.2,
       "position": [
         2500,
-        560
+        1520
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -1878,7 +1878,7 @@
       "typeVersion": 2,
       "position": [
         2720,
-        560
+        1520
       ],
       "parameters": {
         "jsCode": "// The CV and the letter both start from what is saved here. After an unclear answer or a failure, the questions stay open.\nconst r = $json;\nconst { brief } = $('Load Session').first().json;\nconst { cv } = $('Resolve Type').first().json;\nif (r.status !== 'ok') return [{ json: { cv, brief, output: r.reply || \"I couldn't read your answers this time. Please send them again in a minute.\" } }];\nreturn [{ json: {\n  cv: { ...cv, status: 'answered', answers: r.answers, note: r.note },\n  brief: { ...brief, answers: r.for_letter },\n  output: [r.note, 'Thanks, I saved your answers. Reply \"Tailor my CV\" for a one-page CV, or \"Write a cover letter\" for a letter with interview prep. Both use your CV and these answers.'].filter(Boolean).join('\\n\\n'),\n} }];"
@@ -1891,7 +1891,7 @@
       "typeVersion": 2.6,
       "position": [
         2940,
-        560
+        1520
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -1914,7 +1914,7 @@
       "typeVersion": 3.4,
       "position": [
         3160,
-        560
+        1520
       ],
       "parameters": {
         "assignments": {
@@ -1937,7 +1937,7 @@
       "typeVersion": 3.4,
       "position": [
         2720,
-        380
+        1340
       ],
       "parameters": {
         "assignments": {
@@ -1960,7 +1960,7 @@
       "typeVersion": 2,
       "position": [
         2280,
-        220
+        1180
       ],
       "parameters": {
         "jsCode": "// The first draft of a letter, from the saved brief and answers.\nreturn [{ json: { brief: $json.brief, iteration: 0, history: [], previous_draft: null, revision_instructions: '' } }];"
@@ -1973,7 +1973,7 @@
       "typeVersion": 2.2,
       "position": [
         3060,
-        720
+        1680
       ],
       "parameters": {
         "conditions": {
@@ -2007,7 +2007,7 @@
       "typeVersion": 3.4,
       "position": [
         2140,
-        1200
+        2230
       ],
       "parameters": {
         "assignments": {

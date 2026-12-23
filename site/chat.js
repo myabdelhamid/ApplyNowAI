@@ -22,8 +22,8 @@ createChat({
   loadPreviousSession: false,
   showWelcomeScreen: false,
   initialMessages: [
-    "Hi, I'm ApplyNow AI. Paste a job posting (the text or a link), and I'll check how well John Doe fits it, write a cover letter and prepare interview questions. Then I can make a one-page CV for the job.",
-    'The first answer takes about 2 minutes. Then try "Tailor my CV", "Make it shorter" or "Write it in German".',
+    "Hi, I'm ApplyNow AI. Paste a job posting (the text or a link), and I'll check how well John Doe fits it and ask about what his CV leaves out. From your answers I can make a one-page CV, and a cover letter with interview prep.",
+    'The first answer takes about a minute. Answer the questions, or reply "none". Then try "Tailor my CV" or "Write a cover letter".',
   ],
   i18n: {
     en: {
@@ -137,7 +137,7 @@ const makeLetterCard = (heading) => {
   card.append(button);
 };
 
-// A full run takes about 2 minutes. After 30 seconds of dots, a caption says the chat is still working.
+// A letter or a CV can take 2 minutes or more. After 30 seconds of dots, a caption says the chat is still working.
 // The widget removes the dots when the answer arrives, and the caption goes with them.
 const WAIT_BEFORE_TEXT = 30_000;
 const addWaitingText = (dots) => {

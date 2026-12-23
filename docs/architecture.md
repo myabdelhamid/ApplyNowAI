@@ -1,6 +1,6 @@
 # ApplyNow AI architecture
 
-ApplyNow AI is nine n8n workflows on one Postgres database. `01 Main Orchestrator` receives every chat message and calls the others.
+ApplyNow AI is fourteen n8n workflows on one Postgres database. `01 Main Orchestrator` receives every chat message and calls the others.
 
 ## System flow
 
@@ -25,49 +25,59 @@ flowchart TD
     w12 --> loop
     loop -->|done| brief["Build Brief<br/>compact state, no raw HTML"]
 
-    brief --> writer["20 Writer<br/>letter + interview prep"]
-    writer --> reviewer["21 Reviewer<br/>check claims, second look,<br/>verify quotes in code"]
-    reviewer --> pass{Passed?}
-    pass -->|"no, fewer than 2 revisions"| writer
-    pass -->|"yes, or 2 revisions done"| save[("Save session<br/>app_sessions")]
-    save --> newApp{New posting?}
-    newApp -->|yes| logger["30 Logger<br/>Google Sheet row"]
-    newApp -->|no| reply
-    logger --> reply([Chat reply])
+    brief --> savePosting[("Save posting<br/>clears old answers and letter")]
+    savePosting --> questions["41 CV Questions<br/>what does the CV leave open?"]
+    questions --> asked([Fit and questions])
 
-    classify -->|follow-up| guard["Check Chat Message<br/>guardrail"]
+    classify -->|any other message| guard["Check Chat Message<br/>guardrail"]
     guard --> load[(Load session)]
-    load -->|no draft| askPosting([Ask for a posting])
-    load -->|draft| agent["Follow-up Agent<br/>Postgres chat memory"]
+    load --> next{Next step}
+    next -->|answers| answers["44 CV Answers<br/>yes or no, own words"]
+    answers --> saved[("Save answers<br/>for the CV and the letter")]
+    next -->|CV or letter, questions open| open([Questions again])
+    next -->|Tailor my CV| tailor["42 CV Tailor<br/>one page, every line checked"]
+    tailor --> pdf([PDF and LaTeX links])
+    next -->|Write a cover letter| writer
+    next -->|follow-up| agent["Follow-up Agent<br/>Postgres chat memory"]
     agent -->|question| answer([Answer])
     agent -->|change request| instr["Revision instructions<br/>no new facts"]
     instr --> writer
+
+    writer["20 Writer<br/>letter + interview prep"] --> reviewer["21 Reviewer<br/>check claims, second look,<br/>verify quotes in code"]
+    reviewer --> pass{Passed?}
+    pass -->|"no, fewer than 2 revisions"| writer
+    pass -->|"yes, or 2 revisions done"| save[("Save letter")]
+    save --> first{First letter?}
+    first -->|yes| logger["30 Logger<br/>Google Sheet row"]
+    first -->|no| reply
+    logger --> reply([Chat reply])
 
     classify -->|approve| approve{Open invented claims?}
     approve -->|yes| blocked([Approval blocked])
     approve -->|no| store[("Store letter<br/>as a style example")]
 ```
 
-Follow-up revisions go through the same Writer and Reviewer loop as a new posting, so every letter is checked against the same rules.
+Follow-up revisions go through the same Writer and Reviewer loop as the first letter, so every letter is checked against the same rules.
 
 ## Where state lives
 
 | Store | What it holds | Lifetime |
 | --- | --- | --- |
-| `app_sessions` (Postgres) | Brief, current draft, review, revision count, review history, approval time | Per chat session |
+| `app_sessions` (Postgres) | Brief with the confirmed answers, CV questions and answers, current draft, review, revision count, review history, approval time | Per chat session |
 | `app_chat_histories` (Postgres chat memory) | The last 10 follow-up messages | Per chat session |
 | `profile_docs` | The CV, projects and past letters, each as one whole text | Until you run `00 Ingest Profile` again |
-| Google Sheet `Applications` | One row per new posting | Permanent, you edit the Status column |
+| Google Sheet `Applications` | One row per posting, added with its first letter | Permanent, you edit the Status column |
 
 Past letters, including approved ones, only teach the Writer your style. The CV Matcher and Reviewer read the CV and projects only, so a letter can never become proof of a skill.
 
 ## How a claim is kept honest
 
 1. **CV Matcher:** the model must support every match with exact quotes from the CV or projects. Code checks each quote word for word against the stored text and drops any match whose quotes don't appear there.
-2. **Writer:** gets only the matched quotes, never the raw CV. Its claims must be no stronger than the quote ("AWS basics" stays basics).
-3. **Reviewer:** lists every claim about the candidate and checks it against the quotes. Unsupported claims get a second look. A claim is cleared only if its supporting quote is found, in code, in the stored CV or projects.
-4. **Loop:** a failed review sends concrete edit instructions back to the Writer, at most twice. Anything still unsupported is shown as a warning, and blocks "approve".
+2. **Answers:** the applicant's yes to a question about a gap counts as a fact, in the words they used. Code turns it into a quote; a no stays a gap. ApplyNow AI can't check whether an answer is true.
+3. **Writer:** gets only the matched quotes and confirmed answers, never the raw CV. Its claims must be no stronger than the quote ("AWS basics" stays basics).
+4. **Reviewer:** lists every claim about the candidate and checks it against the quotes and confirmed answers. Unsupported claims get a second look. A claim is cleared only if its supporting quote is found, in code, in the stored CV or projects.
+5. **Loop:** a failed review sends concrete edit instructions back to the Writer, at most twice. Anything still unsupported is shown as a warning, and blocks "approve".
 
 ## Data contracts
 
-Every LLM step that feeds another step returns JSON through a Structured Output Parser. The schemas are in [architecture-spec.md](architecture-spec.md#data-contracts); the CV Matcher's output changed during the build to `{matched: [{requirement, priority, quotes, evidence}], gaps, fit_score, angle}`.
+Every LLM step that feeds another step returns JSON through a Structured Output Parser. The schemas are in [architecture-spec.md](architecture-spec.md#data-contracts); the CV Matcher's output changed during the build to `{matched: [{requirement, priority, quotes, evidence}], gaps, fit_score, angle}`. Once the questions are answered, the Brief also has `answers: {confirmed: [{requirement, quote}], gaps}`.
