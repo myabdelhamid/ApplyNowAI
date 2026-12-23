@@ -43,7 +43,7 @@ On the server, install updates and Docker, then add 2 GB of swap (disk space use
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y docker.io docker-compose-v2
+sudo apt install -y docker.io docker-compose-v2 docker-buildx
 sudo usermod -aG docker ubuntu
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # run this line only once
@@ -90,7 +90,7 @@ On the server:
 docker compose up -d && docker compose ps
 ```
 
-Postgres should be `healthy` and n8n `Up`. n8n listens only on the server's `127.0.0.1`, so open a tunnel from your laptop. If ApplyNow AI also runs on your laptop, stop it first (`docker compose stop`), because both use port 5678.
+Postgres should be `healthy`, and n8n and the PDF service `Up`. n8n listens only on the server's `127.0.0.1`, so open a tunnel from your laptop. If ApplyNow AI also runs on your laptop, stop it first (`docker compose stop`), because both use port 5678.
 
 ```bash
 ssh -i ~/.ssh/applypilot-key.pem -N -L 5678:127.0.0.1:5678 ubuntu@SERVER_IP
@@ -110,12 +110,21 @@ The tunnel prints nothing, so leave that tab open. Then:
 
 ## 6. Check it (15 min)
 
-1. Paste a posting into the chat. You should get the full reply and a new row in your Sheet.
-2. Reboot the server (`sudo reboot`), wait 2 minutes and reconnect. `docker compose ps` should show both containers running again. `restart: unless-stopped` in `docker-compose.yml` starts them again after a reboot.
+1. Paste a posting into the chat. You should get the fit score and questions. Reply `none`, then `Write a cover letter`. You should get a letter and a new row in your Sheet.
+2. Reboot the server (`sudo reboot`), wait 2 minutes and reconnect. `docker compose ps` should show all three containers running again. `restart: unless-stopped` in `docker-compose.yml` starts them again after a reboot.
 
 ## 7. Deploy on every push (30 min)
 
-After the full test suite passes on `main`, GitHub Actions connects to the server over SSH and runs [scripts/deploy.sh](../scripts/deploy.sh). It checks out the tested commit, imports the workflows and waits until the chat page answers.
+After the full test suite passes on `main`, GitHub Actions connects to the server over SSH and runs [scripts/deploy.sh](../scripts/deploy.sh). It does this on the server:
+
+1. Checks out the tested commit.
+2. Builds and starts the PDF service. If that fails, the running app hasn't changed.
+3. Runs the database updates in `sql/migrations/`. They are safe to run again.
+4. Imports the workflows and restarts n8n.
+5. Loads the profile, but only if none is stored yet. After a change in `data/profile/`, run **00 Ingest Profile** by hand.
+6. Waits until the chat page answers.
+
+The build needs Docker's build plugin. If `docker buildx version` fails on the server, run `sudo apt install -y docker-buildx`.
 
 **The trade-off:** GitHub's machines have changing IP addresses, so SSH has to accept connections from anywhere. Three things limit the risk:
 
@@ -162,7 +171,7 @@ The key still deploys whatever is on `main`, so anyone who can push to `main` ca
 **Update by hand** (pushes to `main` deploy by themselves after step 7):
 
 ```bash
-cd ~/ApplyPilot && git pull && ./scripts/import-workflows.sh
+cd ~/ApplyPilot && git pull && SSH_ORIGINAL_COMMAND=$(git rev-parse HEAD) ./scripts/deploy.sh
 ```
 
 **Save money:** stop the instance in the EC2 console when you're not using it, and start it again when you need it. The containers start by themselves. A deploy fails while the server is stopped.
