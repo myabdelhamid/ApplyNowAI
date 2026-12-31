@@ -553,7 +553,7 @@
       "onError": "continueRegularOutput",
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH old AS (DELETE FROM cv_files WHERE created_at < now() - interval '24 hours')\nINSERT INTO cv_files (id, session_id, pdf, tex) VALUES (gen_random_uuid(), $1, decode($2, 'base64'), $3) RETURNING id;",
+        "query": "WITH old AS (DELETE FROM cv_files WHERE created_at < now() - interval '24 hours'),\n-- The letter reply reads this, so it doesn't offer a CV that is already made. A new posting clears it.\nmade AS (UPDATE app_sessions SET cv = cv || '{\"made\": true}' WHERE session_id = $1)\nINSERT INTO cv_files (id, session_id, pdf, tex) VALUES (gen_random_uuid(), $1, decode($2, 'base64'), $3) RETURNING id;",
         "options": {
           "queryReplacement": "={{ [$('When Executed by Another Workflow').first().json.session_id, $json.pdf_base64, $json.tex] }}"
         }

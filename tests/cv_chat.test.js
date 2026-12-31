@@ -58,7 +58,11 @@ describe('chat', { concurrency: 3 }, () => {
     assert.match(tex, /\\documentclass/);
     assert.match(tex, /Kafka/);
 
-    const letter = section(await chat('Write a cover letter', id), 'Cover letter');
+    assert.equal((await state(id)).made, true);
+    const written = await chat('Write a cover letter', id);
+    // The CV is already made, so the letter doesn't offer it again.
+    assert.doesNotMatch(written, /Tailor my CV/);
+    const letter = section(written, 'Cover letter');
     assert.match(letter, /Kafka/);
     assert.doesNotMatch(letter, /Kubernetes/);
     const [{ brief }] = await sql(`select brief from app_sessions where session_id = ${quote(id)}`);
@@ -70,7 +74,7 @@ describe('chat', { concurrency: 3 }, () => {
     // A new posting starts fresh.
     await chat(engineerText, id);
     const [fresh] = await sql(`select cv, draft, brief from app_sessions where session_id = ${quote(id)}`);
-    assert.deepEqual([fresh.cv.status, fresh.cv.answers, fresh.draft, fresh.brief.answers], ['asking', [], null, undefined]);
+    assert.deepEqual([fresh.cv.status, fresh.cv.answers, fresh.cv.made, fresh.draft, fresh.brief.answers], ['asking', [], undefined, null, undefined]);
   });
 
   test('when the CV covers everything, both documents are offered at once (C2)', async () => {

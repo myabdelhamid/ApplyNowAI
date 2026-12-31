@@ -104,6 +104,12 @@ test('the reply to a first letter starts with the letter, not with how the agent
   assert.doesNotMatch(reply, /## Fit|What I changed|How I worked|\*\*Plan\*\*|## Warnings/);
 });
 
+test('after a tailored CV, the letter does not offer one again', () => {
+  const reply = (cv) => buildReply({ ...work({ research_available: false }) }, { ...session(null), Config: { public_demo: false }, 'Resolve Type': { cv } });
+  assert.doesNotMatch(reply({ status: 'answered', made: true }), /Tailor my CV/);
+  for (const cv of [{ status: 'answered' }, null]) assert.match(reply(cv), /Reply "Tailor my CV"/);
+});
+
 test('a changed letter starts with what changed', () => {
   const reply = buildReply(work({ research_available: false }), change(false));
   assert.match(reply, /^## What I changed/);
