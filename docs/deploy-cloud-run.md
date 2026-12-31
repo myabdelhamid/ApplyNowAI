@@ -3,7 +3,7 @@
 The public demo runs n8n on Google Cloud Run and keeps its data in a free Neon Postgres database. Cloud Run starts n8n when someone chats and stops it when nobody does, so a quiet month costs nothing to host.
 
 ```text
-website (Cloudflare Pages) ──chat──▶ n8n on Cloud Run ──▶ Neon Postgres
+website (Cloudflare) ──chat──▶ n8n on Cloud Run ──▶ Neon Postgres
                                           │
                                           ├──▶ cv-renderer (same instance, not public): CV data to PDF
                                           └──▶ Gemini on Vertex AI, Tavily
@@ -133,13 +133,17 @@ gcloud run services update-traffic applynowai-n8n --project="$P" --region=europe
 
 The next deploy sends all traffic to the new revision again.
 
-### 4. Website (Cloudflare Pages)
+### 4. Website (Cloudflare)
 
 The website in `site/` is plain HTML with n8n's chat widget. `site/config.js` holds the chat URL that the deploy prints.
 
-1. Create a free Cloudflare account, then open **Workers & Pages → Create → Pages → Connect to Git**.
+The live site is https://applynowai.myabdelhamid.workers.dev. It is a Cloudflare Worker that only serves the files in `site/`, connected to this repository's `main` branch. The first part of the address is the project's name. The second belongs to the whole Cloudflare account: change it under **Workers & Pages → Account details → Subdomain** (the pencil icon). The old address then stops working.
+
+To set the site up from scratch, Cloudflare Pages needs the fewest settings:
+
+1. Create a free Cloudflare account, then open **Workers & Pages → Create application**. Pages is the link at the bottom of that screen (**Get started** or **Continue to Pages**). Then choose **Import an existing Git repository**.
 2. Choose this GitHub repository. Set **Project name** to `applynowai`, **Production branch** to `main`, **Framework preset** to `None`, leave **Build command** empty, and set **Build output directory** to `site`.
-3. Save and deploy. The site is at `https://applynowai.pages.dev`, and Cloudflare publishes it again on every push to `main`.
+3. Save and deploy. Cloudflare shows the address, which ends in `.pages.dev`, and publishes the site again on every push to `main`.
 
 To preview it locally: `python3 -m http.server 8787 --directory site`, then open http://localhost:8787. Opened there, the page talks to the n8n on your own computer, not to Cloud Run, so `Tailor my CV` makes a PDF as long as your local containers run.
 

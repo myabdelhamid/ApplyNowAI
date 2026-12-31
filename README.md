@@ -4,6 +4,8 @@ _Formerly called ApplyPilot._
 
 [![CI](https://github.com/myabdelhamid/ApplyNowAI/actions/workflows/ci.yml/badge.svg)](https://github.com/myabdelhamid/ApplyNowAI/actions/workflows/ci.yml)
 
+**[Try the live demo](https://applynowai.myabdelhamid.workers.dev)**: chat as John Doe, a fictional candidate. The first answer can take about a minute while the server starts.
+
 > **Demo video:** _coming soon_
 
 ApplyNow AI is a job-application agent built in [n8n](https://n8n.io). Paste a job posting (a link or the text) into a chat window, and it returns:
@@ -229,7 +231,7 @@ Terms change, so read the linked pages yourself before you use a real CV. This s
 ApplyNow AI can also run as a public demo, where anyone can try the chat as John Doe:
 
 - **Chat:** n8n on Google Cloud Run, with a free Neon Postgres database. It shuts down when nobody uses it, so the first message after a quiet period waits while the server starts.
-- **Website:** the static page in `site/`, with the chat built in. It's made for Cloudflare Pages.
+- **Website:** the static page in `site/`, with the chat built in, hosted free on Cloudflare: [applynowai.myabdelhamid.workers.dev](https://applynowai.myabdelhamid.workers.dev).
 - **Demo mode** (`APPLYPILOT_PUBLIC_DEMO=true`): `approve` stores nothing.
 - **Daily cap** (`APPLYPILOT_DAILY_MESSAGE_LIMIT=30`): limits the messages from all visitors together, which keeps the Gemini cost small.
 - **PDF service:** it runs next to n8n in the same Cloud Run service, and the internet can't reach it.
