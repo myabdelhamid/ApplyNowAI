@@ -47,7 +47,7 @@ Claude Code should generate everything needed to run ApplyNow AI locally, and th
 
 ## Tech stack and repo structure
 
-Everything can run locally in Docker for €0, except LLM API usage. It also runs on [AWS EC2](deploy-ec2.md) and, as a public demo, on [Google Cloud Run](deploy-cloud-run.md).
+Everything can run locally in Docker for €0, except LLM API usage. The public demo runs on [Google Cloud Run](deploy-cloud-run.md). A private copy can run on [AWS EC2](deploy-ec2.md).
 
 | Component | Choice | Notes |
 | --- | --- | --- |

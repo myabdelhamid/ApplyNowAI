@@ -33,7 +33,7 @@ It's a small, runnable showcase of four agent design patterns: Tool Use, Plan an
 5. [The four agent patterns](#the-four-agent-patterns)
 6. [Using your real CV](#using-your-real-cv)
 7. [Public demo and website](#public-demo-and-website)
-8. [Deploy to AWS](#deploy-to-aws)
+8. [Run it on a private server](#run-it-on-a-private-server)
 9. [Tests](#tests)
 
 Architecture diagram: [docs/architecture.md](docs/architecture.md). n8n quirks found during the build: [docs/n8n-notes.md](docs/n8n-notes.md).
@@ -236,11 +236,11 @@ ApplyNow AI can also run as a public demo, where anyone can try the chat as John
 
 Step by step, including costs and how to switch it off: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md).
 
-## Deploy to AWS
+## Run it on a private server
 
-ApplyNow AI also runs on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: only SSH is open, with key-only login, and you open n8n through an SSH tunnel. The same Compose file restarts all three containers after a reboot.
+This is optional: it keeps your own copy available when your computer is off. ApplyNow AI can run on a single AWS EC2 server (`t3.small`, Ubuntu, Docker Compose). n8n stays private: only SSH is open, with key-only login, and you open n8n through an SSH tunnel. The same Compose file restarts all three containers after a reboot.
 
-Every push to `main` that passes the full test suite is deployed by GitHub Actions.
+You update it by hand. Nothing is deployed to it automatically.
 
 Step by step, including costs and what to do when an IP changes: [docs/deploy-ec2.md](docs/deploy-ec2.md).
 
@@ -268,4 +268,4 @@ node scripts/eval-questions.js --set tune
 
 A model grades every requirement and writes the details to `tests/fixtures/real/eval/`. A bad question becomes a posting in the tune set, not a rule in the code: change the prompt in `41 CV Questions` and compare the scores. `--set holdout` prints totals only, so its postings stay a fair last check.
 
-**CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`). If everything passes, the tested commit is [deployed to EC2](docs/deploy-ec2.md#7-deploy-on-every-push-30-min).
+**CI:** GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the offline checks on every push. On pushes to `main` it also starts a temporary stack, imports credentials from GitHub Secrets and runs the full suite against the demo profile. CI has no Google Sheet, because the Sheet's sign-in needs a person, so the four Sheet tests are skipped there (`APPLYPILOT_NO_SHEET=1`). It needs two secrets under **Settings → Secrets and variables → Actions**: `GCP_SA_KEY`, the JSON key of a service account with only the **Vertex AI User** role, and `TAVILY_API_KEY`, your Tavily key without `Bearer`. CI only tests; it deploys nothing.

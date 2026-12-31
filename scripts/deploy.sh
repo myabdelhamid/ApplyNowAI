@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Runs on the server, started by GitHub Actions after the tests pass.
-# The deploy key's forced command in ~/.ssh/authorized_keys pulls main, then runs this.
-# SSH passes what GitHub asked for in SSH_ORIGINAL_COMMAND: the commit that was tested.
+# Updates a private server. Run it there, by hand, after "git pull": docs/deploy-ec2.md.
+# SSH_ORIGINAL_COMMAND names the commit to run. It must be on main.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +14,7 @@ if ! git merge-base --is-ancestor "$commit" origin/main; then
   exit 1
 fi
 
-# The pull may have brought a newer commit that isn't tested yet, so go to the tested one.
+# Go to exactly that commit.
 # --keep stops instead of overwriting files edited on the server.
 git reset --keep "$commit"
 
@@ -40,7 +39,7 @@ done
 stored="$(sql <<< "SELECT EXISTS (SELECT 1 FROM profile_docs WHERE source = 'file') AND EXISTS (SELECT 1 FROM cv_master);")"
 if [[ "$stored" != "t" ]]; then
   echo "Loading the profile..."
-  # The output has the CV in it, and the GitHub log can be public, so it isn't printed.
+  # The output has the CV in it, so it isn't printed.
   result="$(docker compose run --rm --no-deps -T n8n execute --id=apIngestProfile0 2>&1 < /dev/null)" || true
   if ! grep -q '"tailored_cv_ready": true' <<< "$result"; then
     echo "The profile didn't load. Run 00 Ingest Profile in n8n, or run this deploy again." >&2

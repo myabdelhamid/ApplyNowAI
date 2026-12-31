@@ -1,6 +1,6 @@
-# Deploy to AWS EC2
+# Run a private copy on AWS EC2
 
-This guide runs ApplyNow AI on one small AWS server. n8n is never exposed to the internet: you open it through an SSH tunnel from your laptop.
+This is optional. The public demo runs on [Google Cloud Run](deploy-cloud-run.md) and doesn't need this server. This guide runs ApplyNow AI on one small AWS server. n8n is never exposed to the internet: you open it through an SSH tunnel from your laptop.
 
 **Cost:** a `t3.small` with a 20 GiB disk and a public IP costs roughly $20 to 25 a month if it runs nonstop. When the server is stopped, you pay only for the disk. Prices vary by region.
 
@@ -113,73 +113,22 @@ The tunnel prints nothing, so leave that tab open. Then:
 1. Paste a posting into the chat. You should get the fit score and questions. Reply `none`, then `Write a cover letter`. You should get a letter and a new row in your Sheet.
 2. Reboot the server (`sudo reboot`), wait 2 minutes and reconnect. `docker compose ps` should show all three containers running again. `restart: unless-stopped` in `docker-compose.yml` starts them again after a reboot.
 
-## 7. Deploy on every push (30 min)
-
-After the full test suite passes on `main`, GitHub Actions connects to the server over SSH and runs [scripts/deploy.sh](../scripts/deploy.sh). It does this on the server:
-
-1. Checks out the tested commit.
-2. Builds and starts the PDF service. If that fails, the running app hasn't changed.
-3. Runs the database updates in `sql/migrations/`. They are safe to run again.
-4. Imports the workflows and restarts n8n.
-5. Loads the profile, but only if none is stored yet. After a change in `data/profile/`, run **00 Ingest Profile** by hand.
-6. Waits until the chat page answers.
-
-The build needs Docker's build plugin. If `docker buildx version` fails on the server, run `sudo apt install -y docker-buildx`.
-
-**The trade-off:** GitHub's machines have changing IP addresses, so SSH has to accept connections from anywhere. Three things limit the risk:
-
-- Login works only with a key, never with a password.
-- GitHub has its own key, separate from your personal one.
-- The server lets that key run only the deploy, so it can't open a shell.
-
-The key still deploys whatever is on `main`, so anyone who can push to `main` can run code on the server. AWS Systems Manager would avoid the open port, but needs more AWS setup.
-
-1. Create the deploy key on your laptop:
-
-   ```bash
-   ssh-keygen -t ed25519 -f ~/.ssh/applypilot-deploy -N "" -C github-deploy
-   ```
-
-2. Add its public half to the server, limited to the deploy:
-
-   ```bash
-   echo "command=\"cd ~/ApplyPilot && git pull --ff-only && exec ./scripts/deploy.sh\",restrict $(cat ~/.ssh/applypilot-deploy.pub)" | ssh -i ~/.ssh/applypilot-key.pem ubuntu@SERVER_IP 'cat >> ~/.ssh/authorized_keys'
-   ```
-
-3. On the server, check that password login is off. The first two must say `no`:
-
-   ```bash
-   sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
-   ```
-
-4. In the GitHub repo, under **Settings → Secrets and variables → Actions**, add:
-
-   | Secret | Value |
-   | --- | --- |
-   | `GCP_SA_KEY` | JSON key of a service account with only the **Vertex AI User** role, for the tests |
-   | `TAVILY_API_KEY` | Your Tavily key, without `Bearer` |
-   | `EC2_HOST` | The server's public IP |
-   | `EC2_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 SERVER_IP` |
-   | `EC2_SSH_KEY` | Contents of `~/.ssh/applypilot-deploy` |
-
-   Then delete the private half from your laptop: `rm ~/.ssh/applypilot-deploy`.
-
-5. In the security group, change the SSH source from **My IP** to **Anywhere-IPv4**.
-
 ## Day to day
 
-**Update by hand** (pushes to `main` deploy by themselves after step 7):
+**Update it**, on the server:
 
 ```bash
 cd ~/ApplyPilot && git pull && SSH_ORIGINAL_COMMAND=$(git rev-parse HEAD) ./scripts/deploy.sh
 ```
 
-**Save money:** stop the instance in the EC2 console when you're not using it, and start it again when you need it. The containers start by themselves. A deploy fails while the server is stopped.
+[scripts/deploy.sh](../scripts/deploy.sh) builds the PDF service first, so if that fails, the running app hasn't changed. Then it updates the database, imports the workflows, restarts n8n and waits until the chat page answers. It loads the profile only if none is stored yet: after a change in `data/profile/`, run **00 Ingest Profile** by hand. If `docker buildx version` fails, run `sudo apt install -y docker-buildx` first.
+
+**Save money:** stop the instance in the EC2 console when you're not using it, and start it again when you need it. The containers start by themselves.
 
 **Two addresses can change:**
 
-- **The server's public IP** usually changes after you stop and start the instance, but not after a reboot. Copy the new one from the EC2 console, and update the `EC2_HOST` and `EC2_KNOWN_HOSTS` secrets. An Elastic IP keeps it fixed, but AWS charges for it.
-- **Your own IP** can change too. Before step 7, SSH then fails with `Operation timed out`. In the security group, set the SSH rule to **My IP** again.
+- **The server's public IP** usually changes after you stop and start the instance, but not after a reboot. Copy the new one from the EC2 console. An Elastic IP keeps it fixed, but AWS charges for it.
+- **Your own IP** can change too. SSH then fails with `Operation timed out`. In the security group, set the SSH rule to **My IP** again.
 
 **If SSH fails:**
 
@@ -191,3 +140,11 @@ cd ~/ApplyPilot && git pull && SSH_ORIGINAL_COMMAND=$(git rev-parse HEAD) ./scri
 | `Address already in use` (tunnel) | Something on your laptop is using port 5678. Stop your local ApplyNow AI. |
 
 **Never** open port 5678 in the security group or commit `.env`. The tunnel is what keeps n8n private.
+
+## Turn off the old automatic deploy
+
+Until December 2026, GitHub Actions deployed every tested push to this server. If you set that up and keep the server, close what it needed:
+
+1. In the security group, change the SSH source from **Anywhere-IPv4** back to **My IP**.
+2. On the server, remove the deploy key: `sed -i '/github-deploy$/d' ~/.ssh/authorized_keys`
+3. In the GitHub repo, delete the secrets `EC2_HOST`, `EC2_KNOWN_HOSTS` and `EC2_SSH_KEY`. Keep `GCP_SA_KEY` and `TAVILY_API_KEY`: the tests use them.
