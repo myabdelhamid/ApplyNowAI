@@ -248,7 +248,7 @@ Step by step, including costs and what to do when an IP changes: [docs/deploy-ec
 
 ## Tests
 
-The tests run against your live n8n and the real Gemini models, so they cost a little and take time. The full suite takes about an hour.
+The tests run against your live n8n and the real Gemini models, so they cost a little and take time. The full suite takes 45 to 60 minutes.
 
 ```bash
 ./scripts/import-workflows.sh --with-test-harness
@@ -260,7 +260,7 @@ node --test --test-concurrency=1 tests/*.test.js tests/static/*.test.js
 
 Tests that add rows to your Sheet mark them with a Session that starts with `test-`. Delete those rows when you're done.
 
-`node --test tests/static/*.test.js` runs only the offline checks of the workflow files, in under a second.
+`node --test tests/static/*.test.js` runs only the offline checks of the workflow files, in a few seconds.
 
 **Quality of the CV questions:** the tests check facts only. How well the questions fit real postings is a score. Put postings as text files in `tests/fixtures/real/postings/tune/` (git ignores them), import with `--with-test-harness` and run:
 

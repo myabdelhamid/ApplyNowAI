@@ -77,6 +77,6 @@ Weighted for a landing page: polish first, then delight.
 | Data use | "Don't paste personal data" is next to the chat. "Good to know" names Gemini and Tavily, and says that conversations and CV files are stored. |
 | Undo | The original CV never changes. |
 
-## Before publishing
+## After each deploy
 
-The page presents the tailored CV as part of the demo. Publish it only when the public demo can make the PDF. The Cloud Run setup includes the PDF service, so deploy it and test a PDF link first.
+The page presents the tailored CV as part of the demo, so the public demo must be able to make the PDF. After each Cloud Run deploy, send `Tailor my CV` in the public chat and open the PDF link.

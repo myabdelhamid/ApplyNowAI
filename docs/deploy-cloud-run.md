@@ -113,15 +113,11 @@ It ends with the chat URL, and says so if the stored CV is missing.
 
 To change the daily cap, run it with `APPLYPILOT_DAILY_MESSAGE_LIMIT=50 ./deploy/cloud/deploy-cloud-run.sh`.
 
-### Add "Tailor my CV" to a demo that is already online
+**If it says the demo isn't ready yet,** run **00 Ingest Profile** in the admin n8n right away. Until then there is no stored profile, so every requirement shows as a gap. You don't need to deploy again.
 
-1. Create the image store with the three Artifact Registry commands from step 2.
-2. Run `./deploy/cloud/deploy-cloud-run.sh`. It ends with a reminder to run the ingest.
-3. Start the admin n8n with `docker compose -f deploy/cloud/admin.compose.yml up -d --build`, open http://localhost:5679, and run **00 Ingest Profile** once. **Do this right after the deploy:** until then, the new version has no stored profile, so every requirement shows as a gap. No new deploy is needed. Stop it with `docker compose -f deploy/cloud/admin.compose.yml down`.
-4. Test the public chat: paste a posting, answer the questions, send `Tailor my CV`, and open the PDF link. The link must start with the public n8n address. The deploy script can't check this step, because it can't reach the PDF service.
-5. Only then publish a website that shows the feature.
+**Then test a CV,** because the script can't reach the PDF service: in the public chat, paste a posting, answer the questions, send `Tailor my CV` and open the PDF link. The link must start with the public n8n address.
 
-**If something is wrong:** send all traffic back to the previous revision. The new tables can stay, because the old version ignores them. The imported workflows stay too, so the old revision answers "Tailor my CV" with an error, but postings and letters work.
+**If something is wrong:** send all traffic back to the previous revision. This brings back the old containers and settings only. The database updates and the imported workflows stay.
 
 ```bash
 gcloud run revisions list --project="$P" --region=europe-west1 --service=applynowai-n8n

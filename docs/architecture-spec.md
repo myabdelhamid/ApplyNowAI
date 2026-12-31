@@ -1,6 +1,6 @@
 # ApplyNow AI — Architecture Spec
 
-Nov 5, 2026 · @Marwan Abdelhamid · updated Dec 23, 2026
+Nov 5, 2026 · @Marwan Abdelhamid · updated Dec 31, 2026
 
 This is the original spec, updated to match the app as built. Two sections stay as they were written, as a record: [Instructions for Claude Code](#instructions-for-claude-code) and [Build order and acceptance tests](#build-order-and-acceptance-tests). For a short overview, read [architecture.md](architecture.md).
 

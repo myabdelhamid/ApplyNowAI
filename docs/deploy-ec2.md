@@ -118,7 +118,7 @@ The tunnel prints nothing, so leave that tab open. Then:
 **Update it**, on the server:
 
 ```bash
-cd ~/ApplyPilot && git pull && SSH_ORIGINAL_COMMAND=$(git rev-parse HEAD) ./scripts/deploy.sh
+cd ~/ApplyPilot && git pull && ./scripts/deploy.sh
 ```
 
 [scripts/deploy.sh](../scripts/deploy.sh) builds the PDF service first, so if that fails, the running app hasn't changed. Then it updates the database, imports the workflows, restarts n8n and waits until the chat page answers. It loads the profile only if none is stored yet: after a change in `data/profile/`, run **00 Ingest Profile** by hand. If `docker buildx version` fails, run `sudo apt install -y docker-buildx` first.

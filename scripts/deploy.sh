@@ -1,22 +1,8 @@
 #!/usr/bin/env bash
-# Updates a private server. Run it there, by hand, after "git pull": docs/deploy-ec2.md.
-# SSH_ORIGINAL_COMMAND names the commit to run. It must be on main.
+# Updates a private server to the code that is checked out. Run it there, by hand, after "git pull":
+# docs/deploy-ec2.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-commit="${SSH_ORIGINAL_COMMAND:-}"
-if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Expected a full commit ID." >&2
-  exit 1
-fi
-if ! git merge-base --is-ancestor "$commit" origin/main; then
-  echo "Commit $commit isn't on main." >&2
-  exit 1
-fi
-
-# Go to exactly that commit.
-# --keep stops instead of overwriting files edited on the server.
-git reset --keep "$commit"
 
 # Build first: if this fails, the running app hasn't changed yet.
 docker compose up -d --build --wait postgres cv-renderer
@@ -50,7 +36,7 @@ fi
 # n8n registers its webhooks a few seconds after it starts.
 for _ in $(seq 1 30); do
   if curl -sf -o /dev/null --max-time 5 http://localhost:5678/webhook/applypilot-chat/chat; then
-    echo "Deployed $commit"
+    echo "Deployed $(git rev-parse --short HEAD)"
     exit 0
   fi
   sleep 2

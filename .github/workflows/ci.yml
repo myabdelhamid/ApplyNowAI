@@ -1,7 +1,7 @@
 name: CI
 
 # Every push: quick offline checks (about 1 minute, free).
-# Pushes to main: also the full suite against a temporary n8n with real Gemini (about 35 minutes).
+# Pushes to main: also the full suite against a temporary n8n with real Gemini (45 to 60 minutes).
 on:
   push:
   workflow_dispatch:
