@@ -43,6 +43,20 @@ describe('questions', { concurrency: 4 }, () => {
     assert.doesNotMatch(skills(r), /Kafka/);
   });
 
+  test('a keyword from a proven choice is not asked about, one from an "and" is (C1)', async () => {
+    const choice = plus(full, { keywords: ['MongoDB', 'PostgreSQL'] });
+    choice.posting.must_have.push('Experience with MongoDB or PostgreSQL');
+    choice.match.matched.push({ requirement: 'Experience with MongoDB or PostgreSQL', priority: 'required', quotes: ['Data: PostgreSQL, Redis'], evidence: 'Data: PostgreSQL, Redis' });
+    const [either, both] = await Promise.all([ask(choice), ask(plus(full, { required: ['Redis and Kafka'], keywords: ['Redis', 'Kafka'] }))]);
+    assert.doesNotMatch(skills(either), /MongoDB/);
+    assert.match(skills(both), /Kafka/);
+  });
+
+  test('a keyword that is only preferred is still asked about (C1)', async () => {
+    const r = await ask(plus(full, { required: ['CI/CD pipelines, ideally with GitLab CI'], keywords: ['GitLab CI'] }));
+    assert.match(skills(r), /GitLab/);
+  });
+
   test('years and degrees are gaps, not questions (C1)', async () => {
     const r = await ask(plus(engineer, { required: ['8+ years of professional experience', "Master's degree in Computer Science"] }));
     assert.ok(r.not_askable.some((g) => /8\+ years/.test(g)), r.not_askable.join());
